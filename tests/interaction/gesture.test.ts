@@ -109,6 +109,59 @@ function setup(layout = layoutFixture()) {
 }
 
 describe('createPointerGesture', () => {
+  it('captures on the original press, hands off on a drag and cancels on capture loss', () => {
+    const t = setup()
+    const a = t.items.get('a')!
+    const label = a.appendChild(document.createElement('span'))
+    let owner: Element | undefined
+    for (const element of [label, t.canvas]) {
+      element.setPointerCapture = () => {
+        owner = element
+      }
+      element.hasPointerCapture = () => owner === element
+      element.releasePointerCapture = () => {
+        owner = undefined
+      }
+    }
+    pointer('pointerdown', label, 10, 10, { buttons: 1 })
+    expect(owner === label).toBe(true)
+    pointer('pointermove', label, 1200, 10, { buttons: 1 })
+    expect(owner === t.canvas).toBe(true)
+    pointer('lostpointercapture', label, 1200, 10)
+    expect(t.controller.store.getSnapshot().interaction?.mode).toBe('move')
+    pointer('lostpointercapture', t.canvas, 1200, 10)
+    expect(t.controller.store.getSnapshot().interaction).toBeNull()
+    pointer('pointermove', a, 300, 10)
+    pointer('pointerup', a, 300, 10)
+    expect(t.onLayoutChange).not.toHaveBeenCalled()
+    pointer('pointerdown', label, 10, 10, { buttons: 1 })
+    window.dispatchEvent(new Event('blur'))
+    expect(owner).toBeUndefined()
+    pointer('pointermove', a, 300, 10, { buttons: 1 })
+    expect(t.controller.store.getSnapshot().interaction).toBeNull()
+    pointer('pointerdown', label, 10, 10, { buttons: 1 })
+    pointer('pointerup', label, 10, 10)
+    expect(t.onItemClick).toHaveBeenCalledWith('a')
+    expect(owner).toBeUndefined()
+    t.cleanup()
+  })
+
+  it('never promotes a stale press on re-entry without buttons or after Escape', () => {
+    const t = setup()
+    const a = t.items.get('a')!
+    pointer('pointerdown', a, 10, 10, { buttons: 1, ctrlKey: true })
+    pointer('pointermove', a, 300, 10, { buttons: 0, ctrlKey: true })
+    expect(t.controller.store.getSnapshot().interaction).toBeNull()
+    pointer('pointerdown', a, 10, 10, { buttons: 1 })
+    key(t.canvas, 'Escape')
+    pointer('pointermove', a, 300, 10, { buttons: 1 })
+    expect(t.controller.store.getSnapshot().interaction).toBeNull()
+    pointer('pointerup', a, 300, 10)
+    expect(t.onItemClick).not.toHaveBeenCalled()
+    expect(t.onLayoutChange).not.toHaveBeenCalled()
+    t.cleanup()
+  })
+
   it('moves an item past the drag threshold and commits on release', () => {
     const t = setup()
     const a = t.items.get('a')!

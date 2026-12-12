@@ -16,7 +16,7 @@ import {
   type SolveOptions,
 } from '../core'
 import { createGridStore, type GridStore } from './store'
-import type { TransferScope } from './transfer'
+import { cancelIncomingTransfer, type TransferScope } from './transfer'
 import type {
   GridActions,
   GridChangeDetail,
@@ -319,8 +319,12 @@ export function createGridController<TData = unknown>(
     },
     cancel: () => {
       const state = store.getSnapshot()
-      if (!state.interaction && !state.preview) return
+      const pending = incoming
+      incoming = null
+      if (!state.interaction && !state.preview && !state.transferring && !pending) return
       store.set(clearGesture(state))
+      if (state.transferring) registeredScope?.cancel()
+      if (pending) cancelIncomingTransfer(pending.preview)
     },
     previewIncoming: (item, pointer) => gesture.previewIncoming(item, pointer),
     commitIncoming: () => gesture.commitIncoming() !== null,
@@ -480,6 +484,8 @@ export function createGridController<TData = unknown>(
     },
     getElement: () => element,
     setElement: (next) => {
+      if (element && element !== next && (incoming || store.getSnapshot().transferring))
+        actions.cancel()
       element = next
     },
   }

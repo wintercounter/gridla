@@ -191,7 +191,7 @@ bun run dev:studio   # sample studio
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, [SECURITY.md](SECURITY.md)
 for reporting vulnerabilities, and [CHANGELOG.md](CHANGELOG.md) for releases.
-Releases are published from CI with npm provenance.
+The maintainer publishes the versioned package manually. See [local publication](CONTRIBUTING.md#local-publication).
 
 ## Acknowledgements
 

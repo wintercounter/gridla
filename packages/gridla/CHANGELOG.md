@@ -1,5 +1,18 @@
 # gridla
 
+## 0.2.2
+
+### Patch Changes
+
+- Respect clipping and scaled scrollports when moving items between canvases. Cancel stale
+  transfer previews if scrolling changes the destination before release, or if
+  either canvas cancels the gesture, detaches or unmounts. Canceled transfers leave both
+  layouts unchanged.
+
+  Capture a drag press before the first move can leave its canvas. Preserve click targets,
+  and cancel pending or active gestures on lost capture, blur or Escape so the next hover
+  cannot resume a released drag.
+
 ## 0.2.1
 
 ### Patch Changes

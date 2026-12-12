@@ -1,6 +1,6 @@
 import type { GridItem, GridPoint } from '../core'
 import type { GridStore } from './store'
-import type { GridGestureApi, GridState } from './types'
+import type { GridGestureApi, GridPreview, GridState } from './types'
 
 /** One canvas registered in a `TransferScope`. `createGridController` builds this from its options. */
 export type TransferRegistration = {
@@ -34,10 +34,18 @@ export type TransferScope = {
   cancel: () => void
 }
 
+// Only an accepted cross-canvas preview has a source drag to cancel.
+// Palette previews and ordinary pointer leave (clearIncoming) stay independent.
+const transferSources = new WeakMap<GridPreview, GridGestureApi>()
+
+export function cancelIncomingTransfer(preview: GridPreview) {
+  transferSources.get(preview)?.cancel()
+}
+
 type TransferSession = {
   sourceId: string
   itemId: string
-  targetId: string | null
+  target: { id: string; client: GridPoint; local: GridPoint } | null
 }
 
 function pointToCanvas(element: HTMLElement, client: GridPoint): GridPoint {
@@ -45,14 +53,45 @@ function pointToCanvas(element: HTMLElement, client: GridPoint): GridPoint {
   return { x: client.x - rect.left, y: client.y - rect.top }
 }
 
-function containsPoint(element: HTMLElement, client: GridPoint, shift: GridPoint): boolean {
+function containsPoint(
+  element: HTMLElement,
+  client: GridPoint,
+  current: TransferRegistration | null,
+): boolean {
   const rect = element.getBoundingClientRect()
-  return (
-    client.x >= rect.left - shift.x &&
-    client.x <= rect.right - shift.x &&
-    client.y >= rect.top - shift.y &&
-    client.y <= rect.bottom - shift.y
+  const shift = previewShift(current, element)
+  if (
+    client.x < rect.left - shift.x ||
+    client.x > rect.right - shift.x ||
+    client.y < rect.top - shift.y ||
+    client.y > rect.bottom - shift.y
   )
+    return false
+
+  // A canvas can be much taller than its scrollport. Only a visible part of
+  // the source can retain a drag, and only a visible target can receive one.
+  // The document scrollport is the viewport, not the scrolled root rectangle.
+  for (
+    let parent = element.parentElement;
+    parent && parent !== element.ownerDocument.documentElement;
+    parent = parent.parentElement
+  ) {
+    const style = getComputedStyle(parent)
+    if (style.display === 'contents') continue
+    const clipX = style.overflowX && style.overflowX !== 'visible'
+    const clipY = style.overflowY && style.overflowY !== 'visible'
+    if (!clipX && !clipY) continue
+    const box = parent.getBoundingClientRect()
+    const offset = previewShift(current, parent)
+    // Client dimensions and scrollbar offsets are in unscaled layout pixels.
+    const scaleX = parent.offsetWidth ? box.width / parent.offsetWidth : 1
+    const scaleY = parent.offsetHeight ? box.height / parent.offsetHeight : 1
+    const left = box.left + parent.clientLeft * scaleX - offset.x
+    const top = box.top + parent.clientTop * scaleY - offset.y
+    if (clipX && (client.x < left || client.x >= left + parent.clientWidth * scaleX)) return false
+    if (clipY && (client.y < top || client.y >= top + parent.clientHeight * scaleY)) return false
+  }
+  return true
 }
 
 const NO_SHIFT: GridPoint = { x: 0, y: 0 }
@@ -130,23 +169,22 @@ export function createTransferScope(): TransferScope {
 
   const clearTarget = () => {
     const current = session
-    if (!current?.targetId) return
-    registrations.get(current.targetId)?.gesture.clearIncoming()
+    if (!current?.target) return
+    registrations.get(current.target.id)?.gesture.clearIncoming()
     registrations.get(current.sourceId)?.gesture.setTransferring(false)
-    current.targetId = null
+    current.target = null
   }
 
   const findTarget = (source: TransferRegistration, item: GridItem, client: GridPoint) => {
     const sourceElement = source.getElement()
-    const current = session?.targetId ? (registrations.get(session.targetId) ?? null) : null
-    const insideSource =
-      !!sourceElement && containsPoint(sourceElement, client, previewShift(current, sourceElement))
+    const current = session?.target ? (registrations.get(session.target.id) ?? null) : null
+    const insideSource = !!sourceElement && containsPoint(sourceElement, client, current)
     const candidates: Array<{ registration: TransferRegistration; area: number; depth: number }> =
       []
     for (const registration of registrations.values()) {
       if (registration.id === source.id) continue
       const element = registration.getElement()
-      if (!element || !containsPoint(element, client, previewShift(current, element))) continue
+      if (!element || !containsPoint(element, client, current)) continue
       if (!registration.accepts(item, source.id)) continue
       // Only descendants of the source may win while the pointer is still
       // inside the source; siblings and ancestors wait until it leaves.
@@ -164,15 +202,20 @@ export function createTransferScope(): TransferScope {
     register: (registration) => {
       registrations.set(registration.id, registration)
       return () => {
+        if (session?.sourceId === registration.id || session?.target?.id === registration.id) {
+          const source = registrations.get(session.sourceId)
+          clearTarget()
+          session = null
+          source?.gesture.cancel()
+        }
         registrations.delete(registration.id)
-        if (session?.targetId === registration.id) clearTarget()
       }
     },
     track: (sourceId, itemId, client) => {
       const source = registrations.get(sourceId)
       if (!source) return
       if (!session || session.sourceId !== sourceId || session.itemId !== itemId) {
-        session = { sourceId, itemId, targetId: null }
+        session = { sourceId, itemId, target: null }
       }
       const current = session
       const item = source.store.getSnapshot().layout.items.find((entry) => entry.id === itemId)
@@ -182,7 +225,7 @@ export function createTransferScope(): TransferScope {
         clearTarget()
         return
       }
-      if (current.targetId && current.targetId !== target.id) clearTarget()
+      if (current.target && current.target.id !== target.id) clearTarget()
       const element = target.getElement()
       if (!element) return
       const local = pointToCanvas(element, client)
@@ -190,7 +233,8 @@ export function createTransferScope(): TransferScope {
       const sizeInTarget = sourceElement && element ? scaleSize(item, source, target) : item
       const preview = target.gesture.previewIncoming({ ...item, ...sizeInTarget }, local)
       if (preview) {
-        current.targetId = target.id
+        transferSources.set(preview, source.gesture)
+        current.target = { id: target.id, client: { ...client }, local }
         source.gesture.setTransferring(true)
       } else {
         clearTarget()
@@ -198,17 +242,34 @@ export function createTransferScope(): TransferScope {
     },
     drop: (sourceId) => {
       const current = session
-      session = null
-      if (!current || current.sourceId !== sourceId || !current.targetId) return false
+      if (!current || current.sourceId !== sourceId) return false
+      if (!current.target) {
+        session = null
+        return false
+      }
       const source = registrations.get(current.sourceId)
-      const target = registrations.get(current.targetId)
-      if (!source || !target) return false
-      const item = source.store
+      const target = registrations.get(current.target.id)
+      const item = source?.store
         .getSnapshot()
         .layout.items.find((entry) => entry.id === current.itemId)
-      const committed = target.gesture.commitIncoming()
-      if (!committed || !item) {
-        source.gesture.setTransferring(false)
+      const { client, local } = current.target
+      const element = target?.getElement()
+      const point = element && pointToCanvas(element, client)
+      // A wheel scroll need not send a pointermove. Never commit an unseen
+      // placement or fall back to moving the item within its original grid.
+      const valid =
+        source &&
+        target &&
+        item &&
+        point &&
+        point.x === local.x &&
+        point.y === local.y &&
+        findTarget(source, item, client) === target
+      session = null
+      const committed = valid && target.gesture.commitIncoming()
+      if (!committed) {
+        target?.gesture.clearIncoming()
+        source?.gesture.cancel()
         return false
       }
       source.gesture.completeOutgoing(current.itemId)

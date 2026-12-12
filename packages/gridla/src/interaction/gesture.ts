@@ -148,28 +148,49 @@ export function createPointerGesture<TData = unknown>(
   let pending: Pending | null = null
   let active: Active | null = null
 
-  const capture = (pointerId: number) => {
-    try {
-      getElement()?.setPointerCapture(pointerId)
-    } catch {
-      // ignore
-    }
+  let captured: Element | null = null
+  let pressed = false
+
+  const cancel = () => finish(false)
+  const lost = (event: Event) => {
+    if (
+      event.target === captured &&
+      'pointerId' in event &&
+      event.pointerId === (active ?? pending)?.pointerId
+    )
+      cancel()
   }
 
-  const finish = (event: GridPointerEventLike | null, commit: boolean) => {
+  const detach = () => {
+    captured?.removeEventListener('lostpointercapture', lost)
+    captured?.ownerDocument.defaultView?.removeEventListener('blur', cancel)
+    captured = null
+  }
+
+  const capture = (pointerId: number, element: Element | null = getElement()) => {
+    if (!element || element === captured) return
+    try {
+      element.setPointerCapture(pointerId)
+    } catch {
+      return // Synthetic events and detached handles may not have a live pointer.
+    }
+    detach()
+    captured = element
+    element.addEventListener('lostpointercapture', lost)
+    element.ownerDocument.defaultView?.addEventListener('blur', cancel)
+  }
+
+  const finish = (commit: boolean) => {
     const current = active
+    const pointer = current ?? pending
     active = null
     pending = null
-    const element = getElement()
-    if (event && element) {
-      try {
-        element.releasePointerCapture(event.pointerId)
-      } catch {
-        // not captured
-      }
-    }
-    setSelectionSuppressed(false)
+    const element = captured
+    detach()
+    if (pointer && element?.hasPointerCapture(pointer.pointerId))
+      element.releasePointerCapture(pointer.pointerId)
     if (!current) return
+    setSelectionSuppressed(false)
     if (commit && current.mode === 'move' && scope && scope.drop(id)) return
     if (!commit) scope?.cancel()
     if (commit) gesture.commit()
@@ -177,13 +198,14 @@ export function createPointerGesture<TData = unknown>(
   }
 
   const pointerDown = (event: GridPointerEventLike) => {
-    if (options.enabled === false) return
+    if (options.enabled === false || active || pending) return
     if (event.button !== 0 && event.pointerType === 'mouse') return
     const target = closestElement(event.target)
     if (!target) return
     const local = toLocal({ x: event.clientX, y: event.clientY })
     if (!local) return
 
+    pressed = 'buttons' in event && typeof event.buttons === 'number' && event.buttons !== 0
     const resizeHandle = target.closest<HTMLElement>(`[${GRID_DATA.resizeHandle}]`)
     if (resizeHandle) {
       const owner = resizeHandle.closest<HTMLElement>(`[${GRID_DATA.item}]`)
@@ -217,16 +239,26 @@ export function createPointerGesture<TData = unknown>(
       clientStart: { x: event.clientX, y: event.clientY },
       local,
     }
+    // A fast first move can already be outside this canvas. Keep the original
+    // click target until the drag threshold hands capture over to the canvas.
+    capture(event.pointerId, target)
   }
 
   const pointerMove = (event: GridPointerEventLike) => {
+    if (
+      pressed &&
+      (active ?? pending)?.pointerId === event.pointerId &&
+      'buttons' in event &&
+      event.buttons === 0
+    )
+      return cancel()
     const waiting = pending
     if (waiting && waiting.pointerId === event.pointerId) {
       const dx = event.clientX - waiting.clientStart.x
       const dy = event.clientY - waiting.clientStart.y
       if (Math.hypot(dx, dy) < controller.getConfig().dragThreshold) return
+      if (!gesture.beginMove(waiting.itemId, waiting.local, event.pointerId)) return cancel()
       pending = null
-      if (!gesture.beginMove(waiting.itemId, waiting.local, event.pointerId)) return
       active = {
         pointerId: event.pointerId,
         mode: 'move',
@@ -274,24 +306,22 @@ export function createPointerGesture<TData = unknown>(
   const pointerUp = (event: GridPointerEventLike) => {
     const waiting = pending
     if (waiting && waiting.pointerId === event.pointerId) {
-      pending = null
+      finish(false)
       options.onItemClick?.(waiting.itemId)
       return
     }
     if (!active || active.pointerId !== event.pointerId) return
-    finish(event, true)
+    finish(true)
   }
 
   const pointerCancel = (event: GridPointerEventLike) => {
-    if (pending?.pointerId === event.pointerId) pending = null
-    if (!active || active.pointerId !== event.pointerId) return
-    finish(event, false)
+    if ((active ?? pending)?.pointerId === event.pointerId) cancel()
   }
 
   const keyDown = (event: GridKeyboardEventLike) => {
     if (event.key === 'Escape') {
-      if (active) {
-        finish(null, false)
+      if (active || pending) {
+        cancel()
         event.preventDefault()
       }
       return
@@ -338,16 +368,16 @@ export function createPointerGesture<TData = unknown>(
       const down = (event: PointerEvent) => pointerDown(event)
       const move = (event: PointerEvent) => pointerMove(event)
       const up = (event: PointerEvent) => pointerUp(event)
-      const cancel = (event: PointerEvent) => pointerCancel(event)
+      const canceled = (event: PointerEvent) => pointerCancel(event)
       element.addEventListener('pointerdown', down)
       element.addEventListener('pointermove', move)
       element.addEventListener('pointerup', up)
-      element.addEventListener('pointercancel', cancel)
+      element.addEventListener('pointercancel', canceled)
       return () => {
         element.removeEventListener('pointerdown', down)
         element.removeEventListener('pointermove', move)
         element.removeEventListener('pointerup', up)
-        element.removeEventListener('pointercancel', cancel)
+        element.removeEventListener('pointercancel', canceled)
       }
     },
     bindKeyboard: (element) => {
@@ -355,9 +385,6 @@ export function createPointerGesture<TData = unknown>(
       element.addEventListener('keydown', down)
       return () => element.removeEventListener('keydown', down)
     },
-    destroy: () => {
-      if (active) finish(null, false)
-      pending = null
-    },
+    destroy: cancel,
   }
 }

@@ -49,8 +49,28 @@ by at least one fixture and one property test run.
 - Use [Changesets](https://github.com/changesets/changesets): run
   `bun run changeset` and describe the change for the changelog.
 - Conventional commit subjects are appreciated but not enforced.
-- Releases are cut from `main` by CI. Tags produce a GitHub Release, npm
-  packages with provenance, and a post-publish smoke test.
+- The release workflow opens a version PR from pending changesets and checks
+  the package with an npm dry run. The maintainer publishes manually after
+  checking the release version.
+
+### Local publication
+
+The repository root is a private workspace without a package version. Build
+at the root and run npm in the versioned package directory.
+
+```sh
+bun run build
+cd packages/gridla
+npm publish --dry-run --access public --provenance=false
+```
+
+Check the version and tarball contents. The maintainer can then run
+`npm publish --access public --provenance=false` from that same directory.
+The explicit flag disables CI provenance on a workstation. The package
+default requires a supported CI provider with OIDC. The root
+`bun run release` invokes Changesets publishing with that default and is
+unsuitable for a workstation release. Verify the published version with
+`scripts/verify-published.ts` from the repository root.
 
 ## Style
 

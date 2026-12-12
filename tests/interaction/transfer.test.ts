@@ -65,6 +65,203 @@ function mountCanvas(controller: GridController, parent: HTMLElement) {
   return { canvas, items }
 }
 
+/** Two sibling canvases, each independently scrollable inside its own viewport. */
+function transferPair() {
+  const scope = createTransferScope()
+  const changed = mock(() => {})
+  const mount = (id: string, left: number) => {
+    const controller = createGridController({
+      id,
+      scope,
+      responsive: false,
+      onLayoutChange: changed,
+      defaultLayout: {
+        canvas: { width: 400, height: 400, padding, heightMode: 'bounded' },
+        items: id === 'source' ? [createItem('a', { w: 60, h: 60 }, 0, 0)] : [],
+      },
+    })
+    const viewport = document.createElement('div')
+    document.body.appendChild(viewport)
+    const dom = mountCanvas(controller, viewport)
+    mockRect(viewport, { x: left, y: 0, w: 400, h: 120 })
+    Object.defineProperty(viewport, 'clientHeight', { value: 120 })
+    Object.defineProperty(viewport, 'clientWidth', { value: 400 })
+    mockRect(dom.canvas, () => ({ x: left, y: -viewport.scrollTop, w: 400, h: 400 }))
+    return { ...dom, viewport, controller }
+  }
+  const source = mount('source', 0)
+  const target = mount('target', 500)
+  const gesture = createPointerGesture(source.controller, { scope })
+  const unbind = gesture.bindPointer(source.canvas)
+  const start = () => {
+    pointer('pointerdown', source.items.get('a')!, 40, 40)
+    pointer('pointermove', source.canvas, 620, 80)
+    expect(target.controller.store.getSnapshot().preview?.item.id).toBe('a')
+  }
+  const cleanup = () => {
+    unbind()
+    for (const side of [source, target]) {
+      side.controller.destroy()
+      side.viewport.remove()
+    }
+  }
+  return { source, target, changed, start, cleanup }
+}
+
+describe('transfer across scrollports', () => {
+  it('ignores a clipped target even when its canvas extends under the pointer', () => {
+    const { source, target, start, cleanup } = transferPair()
+    try {
+      target.viewport.style.overflowY = 'hidden'
+      start()
+      pointer('pointermove', source.canvas, 620, 180)
+      expect(target.controller.store.getSnapshot().preview).toBeNull()
+      expect(source.controller.store.getSnapshot().transferring).toBe(false)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('allows leaving the visible source through the bottom of its scrollport', () => {
+    const { source, target, cleanup } = transferPair()
+    try {
+      source.viewport.style.overflowY = 'auto'
+      source.viewport.scrollTop = 90
+      mockRect(target.canvas, { x: 0, y: 120, w: 400, h: 400 })
+      pointer('pointerdown', source.items.get('a')!, 40, 40)
+      pointer('pointermove', source.canvas, 120, 180)
+      pointer('pointerup', source.canvas, 120, 180)
+      expect(target.controller.store.getSnapshot().layout.items[0]?.id).toBe('a')
+    } finally {
+      cleanup()
+    }
+  })
+
+  for (const dir of ['ltr', 'rtl']) {
+    for (const [scale, y, visible] of [
+      [0.6, 100, false],
+      [1.5, 160, true],
+    ] as const) {
+      it(`hit-tests the scaled ${dir} scrollport at ${scale}x`, () => {
+        const { source, target, cleanup } = transferPair()
+        try {
+          target.viewport.dir = dir
+          target.viewport.style.overflowX = 'auto'
+          target.viewport.style.overflowY = 'auto'
+          Object.defineProperties(target.viewport, {
+            offsetWidth: { value: 402 },
+            offsetHeight: { value: 122 },
+            clientTop: { value: 1 },
+            clientLeft: { value: dir === 'rtl' ? 16 : 1 },
+          })
+          mockRect(target.viewport, { x: 500, y: 0, w: 402 * scale, h: 122 * scale })
+          mockRect(target.canvas, { x: 500, y: 0, w: 400 * scale, h: 400 * scale })
+          pointer('pointerdown', source.items.get('a')!, 40, 40)
+          pointer('pointermove', source.canvas, 620, y)
+          expect(!!target.controller.store.getSnapshot().preview).toBe(visible)
+          // At 13 client pixels the pointer crosses the left RTL scrollbar
+          // only when the scrollport is scaled down.
+          pointer('pointermove', source.canvas, 513, 40)
+          expect(!!target.controller.store.getSnapshot().preview).toBe(dir === 'ltr' || scale < 1)
+        } finally {
+          cleanup()
+        }
+      })
+    }
+  }
+
+  it('does not clip to the document scroll offset or a boxless wrapper', () => {
+    const { source, target, start, cleanup } = transferPair()
+    const html = document.documentElement
+    const previous = html.style.overflowY
+    const wrapper = document.createElement('div')
+    try {
+      html.style.overflowY = 'auto'
+      wrapper.style.display = 'contents'
+      wrapper.style.overflowY = 'hidden'
+      document.body.appendChild(wrapper)
+      wrapper.appendChild(target.viewport)
+      start()
+      pointer('pointerup', source.canvas, 620, 80)
+      expect(source.controller.store.getSnapshot().layout.items).toHaveLength(0)
+    } finally {
+      html.style.overflowY = previous
+      wrapper.remove()
+      cleanup()
+    }
+  })
+
+  for (const action of ['cancel', 'detach', 'leave', 'clear'] as const) {
+    it(`handles another pointer move after target ${action}`, () => {
+      const { source, target, start, changed, cleanup } = transferPair()
+      try {
+        start()
+        if (action === 'cancel') target.controller.actions.cancel()
+        if (action === 'detach') target.controller.gesture.setElement(null)
+        if (action === 'clear') target.controller.actions.clearIncoming()
+        if (action === 'cancel') {
+          pointer('pointermove', source.canvas, 622, 80)
+          expect(target.controller.store.getSnapshot().preview).toBeNull()
+        }
+        pointer('pointermove', source.canvas, 125, 80)
+        pointer('pointerup', source.canvas, 125, 80)
+        expect(changed).toHaveBeenCalledTimes(action === 'leave' || action === 'clear' ? 1 : 0)
+        expect(target.controller.store.getSnapshot().layout.items).toHaveLength(0)
+      } finally {
+        cleanup()
+      }
+    })
+  }
+
+  for (const distance of [60, 400]) {
+    it(`rejects a stationary release after scrolling ${distance}px and supports retry`, () => {
+      const { source, target, changed, start, cleanup } = transferPair()
+      try {
+        start()
+        target.viewport.scrollTop = distance
+        pointer('pointerup', source.canvas, 620, 80)
+        expect(changed).not.toHaveBeenCalled()
+        expect(target.controller.store.getSnapshot().preview).toBeNull()
+        expect(source.controller.store.getSnapshot().interaction).toBeNull()
+        target.viewport.scrollTop = 0
+        start()
+        target.viewport.scrollTop = 60
+        pointer('pointermove', source.canvas, 621, 80)
+        pointer('pointerup', source.canvas, 621, 80)
+        expect(target.controller.store.getSnapshot().layout.items[0]).toMatchObject({
+          id: 'a',
+          y: 110,
+        })
+      } finally {
+        cleanup()
+      }
+    })
+  }
+
+  for (const side of ['source', 'target'] as const) {
+    for (const operation of ['cancel', 'destroy', 'detach'] as const) {
+      it(`aborts without a local move on ${side} ${operation}`, () => {
+        const pair = transferPair()
+        const { source, target, changed, start, cleanup } = pair
+        try {
+          start()
+          const { controller } = pair[side]
+          if (operation === 'cancel') controller.actions.cancel()
+          else if (operation === 'detach') controller.gesture.setElement(null)
+          else controller.destroy()
+          expect(target.controller.store.getSnapshot().preview).toBeNull()
+          pointer('pointerup', source.canvas, 620, 80)
+          expect(changed).not.toHaveBeenCalled()
+          expect(target.controller.actions.commitIncoming()).toBe(false)
+          expect(source.controller.store.getSnapshot().interaction).toBeNull()
+        } finally {
+          cleanup()
+        }
+      })
+    }
+  }
+})
+
 describe('createTransferScope', () => {
   it('moves an item from one controller to another', () => {
     const scope = createTransferScope()
