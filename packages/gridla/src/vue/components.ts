@@ -56,6 +56,7 @@ export const GridCanvas = defineComponent({
   name: 'GridCanvas',
   props: {
     enabled: { type: Boolean, default: true },
+    liftOnMove: { type: Boolean, default: false },
   },
   emits: {
     itemClick: (_itemId: string) => true,
@@ -69,10 +70,11 @@ export const GridCanvas = defineComponent({
 
     const pointer = createPointerGesture(controller, { scope })
     watch(
-      () => props.enabled,
-      (enabled) => {
+      () => [props.enabled, props.liftOnMove],
+      ([enabled, liftOnMove]) => {
         pointer.setOptions({
           enabled,
+          liftOnMove,
           onItemClick: (itemId) => emit('itemClick', itemId),
           onDeleteKey: (itemId) => emit('deleteKey', itemId),
         })

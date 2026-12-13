@@ -1,5 +1,13 @@
 # gridla
 
+## 0.2.3
+
+### Patch Changes
+
+- Add opt-in `liftOnMove` pointer paint lifting across all adapters. The real held item uses the browser's manual-popover top layer, retaining its DOM parent, framework state, inherited typography, original grab offset and nested scrolling state. Default rendering, solver behavior and resize gestures are unchanged.
+
+  Clean up on commit, cancel, Escape, lost capture, blur and teardown; preserve existing popovers and suppress incidental backdrop styling. Unsupported browsers, canceled openings and incompatible paint contexts keep existing local rendering. Add scaled clipping, state/scroll, transfer, cleanup and conservative fallback regressions.
+
 ## 0.2.2
 
 ### Patch Changes

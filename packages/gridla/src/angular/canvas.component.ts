@@ -52,6 +52,8 @@ export class GridCanvasComponent {
   readonly controller = inject(GridController)
   /** Set `false` to disable pointer-driven gestures. Default `true`. */
   readonly enabled = input(true, { transform: booleanAttribute })
+  /** Lift held item paint into the native top layer. Default `false`. */
+  readonly liftOnMove = input(false, { transform: booleanAttribute })
   /** Keyboard focus order; the canvas is focusable so arrow keys can nudge. Default `0`. */
   readonly tabIndex = input(0, { alias: 'tabindex' })
   /** A press on an item that did not turn into a drag. Selection already happened on press. */
@@ -84,9 +86,11 @@ export class GridCanvasComponent {
     this.pointer = createPointerGesture(this.controller.handle, { scope })
     effect(() => {
       const enabled = this.enabled()
+      const liftOnMove = this.liftOnMove()
       untracked(() =>
         this.pointer.setOptions({
           enabled,
+          liftOnMove,
           onItemClick: (itemId) => this.itemClick.emit(itemId),
           onDeleteKey: (itemId) => this.deleteKey.emit(itemId),
         }),

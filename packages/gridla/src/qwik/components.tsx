@@ -36,6 +36,8 @@ export type GridCanvasProps = DivProps & {
   onDeleteKey$?: PropFunction<(itemId: string) => void>
   /** Set to `false` to ignore pointer input. Default `true`. */
   enabled?: boolean
+  /** Lift held item paint into the native top layer. Default `false`. */
+  liftOnMove?: boolean
 }
 
 /**
@@ -45,7 +47,7 @@ export type GridCanvasProps = DivProps & {
  * follow the layout with `responsive={false}` on the provider).
  */
 export const GridCanvas = component$<GridCanvasProps>(
-  ({ onItemClick$, onDeleteKey$, enabled, style, ...rest }) => {
+  ({ onItemClick$, onDeleteKey$, enabled, liftOnMove, style, ...rest }) => {
     const ctx = useGridContext()
     const ref = useSignal<HTMLDivElement>()
 
@@ -55,12 +57,14 @@ export const GridCanvas = component$<GridCanvasProps>(
       ({ track, cleanup }) => {
         const controller = track(() => ctx.runtime.controller)
         const isEnabled = track(() => enabled)
+        const shouldLift = track(() => liftOnMove)
         const element = ref.value
         if (!controller || !element) return
         controller.gesture.setElement(element)
         const pointer = createPointerGesture(controller, {
           scope: ctx.runtime.scope ?? null,
           enabled: isEnabled,
+          liftOnMove: shouldLift,
           onItemClick: onItemClick$ ? (itemId) => void onItemClick$(itemId) : undefined,
           onDeleteKey: onDeleteKey$ ? (itemId) => void onDeleteKey$(itemId) : undefined,
         })

@@ -18,6 +18,7 @@ provider, and wires pointer and keyboard handling. Renders a `div` with
     onItemClick,
     onDeleteKey,
     enabled,
+    liftOnMove,
     tabindex = 0,
     ...rest
   }: GridCanvasProps = $props()
@@ -32,7 +33,7 @@ provider, and wires pointer and keyboard handling. Renders a `div` with
   })
 
   $effect.pre(() => {
-    pointer.setOptions({ onItemClick, onDeleteKey, enabled })
+    pointer.setOptions({ onItemClick, onDeleteKey, enabled, liftOnMove })
   })
 
   $effect(() => {

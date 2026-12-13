@@ -32,6 +32,7 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 5_000, toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
   use: {
+    headless: true,
     baseURL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

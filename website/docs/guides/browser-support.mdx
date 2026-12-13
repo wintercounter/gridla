@@ -22,7 +22,7 @@ The core uses only language features: objects, arrays, `Map`, `Set`, `Math`. It 
 | `getBoundingClientRect`   | Client-to-canvas conversion                     |                                                             |
 | `document.getSelection()` | Clearing a text selection when a drag starts    | Guarded for non-DOM environments.                           |
 
-Nothing requires `IntersectionObserver`, `requestIdleCallback`, `structuredClone`, or CSS features beyond `transform`.
+Default interaction requires no `IntersectionObserver`, `requestIdleCallback`, `structuredClone`, or CSS features beyond `transform`. Opt-in `liftOnMove` uses native manual popovers and a temporary stylesheet; unsupported or incompatible paint contexts retain local rendering. See [held paint outside a clipped source](../recipes/multiple-canvases#held-paint-outside-a-clipped-source).
 
 ## Module format
 

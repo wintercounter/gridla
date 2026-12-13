@@ -103,3 +103,4 @@ export type UseGridInteractionOptions = GridPointerGestureOptions
 | `onItemClick?` | `((itemId: string) =\> void)` | Called with the item id when a press does not turn into a drag (a click). Selection already happened on pointer down. |
 | `onDeleteKey?` | `((itemId: string) =\> void)` | Called when Delete or Backspace is pressed with an item selected. |
 | `enabled?` | `boolean` | Set `false` to disable pointer-driven gestures. Default `true`. |
+| `liftOnMove?` | `boolean` | Lift the real held item above clipping ancestors during pointer moves. Default `false`. Requires native popovers; unsupported paint contexts keep local rendering. |

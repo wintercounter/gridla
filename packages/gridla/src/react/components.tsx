@@ -37,7 +37,7 @@ export type GridCanvasProps = Omit<HTMLAttributes<HTMLDivElement>, 'onKeyDown'> 
  * `responsive={false}`).
  */
 export const GridCanvas = forwardRef<HTMLDivElement, GridCanvasProps>(function GridCanvas(
-  { children, style, onItemClick, onDeleteKey, enabled, ...rest },
+  { children, style, onItemClick, onDeleteKey, enabled, liftOnMove, ...rest },
   forwardedRef,
 ) {
   const ref = useRef<HTMLDivElement | null>(null)
@@ -48,7 +48,7 @@ export const GridCanvas = forwardRef<HTMLDivElement, GridCanvasProps>(function G
     controller.setSize(size)
   }, [controller, size])
 
-  const handlers = useGridInteraction(ref, { onItemClick, onDeleteKey, enabled })
+  const handlers = useGridInteraction(ref, { onItemClick, onDeleteKey, enabled, liftOnMove })
   const canvas = useGridStore((state) => state.layout.canvas)
   const dragging = useGridStore((state) => state.interaction !== null)
 

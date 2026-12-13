@@ -28,7 +28,7 @@ import type { GridCanvasProps, GridItemProps, GridPreviewOutlineProps } from 'gr
 
 ### GridCanvas
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L47">qwik/components.tsx:47</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L49">qwik/components.tsx:49</a></span>
 
 The element items are positioned in. Measures itself, feeds the size to the
 provider, and binds pointer and keyboard handling with native listeners.
@@ -41,7 +41,7 @@ export const GridCanvas: Component<GridCanvasProps>
 
 ### GridItem
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L146">qwik/components.tsx:146</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L150">qwik/components.tsx:150</a></span>
 
 Positions one item inside [`GridCanvas`](#gridcanvas). Headless: it renders a `div` with
 geometry styles and data attributes and leaves appearance to you.
@@ -52,7 +52,7 @@ export const GridItem: Component<GridItemProps>
 
 ### GridPreviewOutline
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L213">qwik/components.tsx:213</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L217">qwik/components.tsx:217</a></span>
 
 Renders a box where the active item will land when released. Renders
 nothing when no gesture is in progress.
@@ -92,6 +92,8 @@ export type GridCanvasProps = DivProps & {
   onDeleteKey$?: PropFunction<(itemId: string) => void>
   /** Set to `false` to ignore pointer input. Default `true`. */
   enabled?: boolean
+  /** Lift held item paint into the native top layer. Default `false`. */
+  liftOnMove?: boolean
 }
 ```
 
@@ -101,10 +103,11 @@ export type GridCanvasProps = DivProps & {
 | `onItemClick$?` | `PropFunction\<(itemId: string) =\> void\>` | Fires when a press on an item ends without a drag. |
 | `onDeleteKey$?` | `PropFunction\<(itemId: string) =\> void\>` | Fires when Delete or Backspace is pressed while an item is selected. |
 | `enabled?` | `boolean` | Set to `false` to ignore pointer input. Default `true`. |
+| `liftOnMove?` | `boolean` | Lift held item paint into the native top layer. Default `false`. |
 
 ### GridItemProps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L121">qwik/components.tsx:121</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L125">qwik/components.tsx:125</a></span>
 
 Props for [`GridItem`](#griditem). `id` selects the item; the rest control drag surfaces,
 built-in resize handles, and how the element is positioned. Children are
@@ -146,7 +149,7 @@ export type GridItemProps = Omit<DivProps, 'id'> & {
 
 ### GridPreviewOutlineProps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L205">qwik/components.tsx:205</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/components.tsx#L209">qwik/components.tsx:209</a></span>
 
 Props for [`GridPreviewOutline`](#gridpreviewoutline): `div` attributes plus the positioning mode
 (`transform` by default).

@@ -1,5 +1,6 @@
 import type { GridPoint, GridResizeEdge } from '../core'
 import { GRID_DATA } from './attributes'
+import { liftItemPaint, type PaintLift } from './paint-lift'
 import type { GridController } from './controller'
 import type { TransferScope } from './transfer'
 
@@ -44,6 +45,8 @@ export type GridPointerGestureOptions = {
   onDeleteKey?: (itemId: string) => void
   /** Set `false` to disable pointer-driven gestures. Default `true`. */
   enabled?: boolean
+  /** Lift the real held item above clipping ancestors during pointer moves. Default `false`. Requires native popovers; unsupported paint contexts keep local rendering. */
+  liftOnMove?: boolean
 }
 
 /**
@@ -91,6 +94,7 @@ export type GridPointerGesture = {
 
 type Pending = {
   itemId: string
+  element: HTMLElement | null
   pointerId: number
   clientStart: GridPoint
   local: GridPoint
@@ -145,6 +149,7 @@ export function createPointerGesture<TData = unknown>(
       return { x: client.x - rect.left, y: client.y - rect.top }
     })
   let options: GridPointerGestureOptions = deps
+  let paintLift: PaintLift | null = null
   let pending: Pending | null = null
   let active: Active | null = null
 
@@ -181,6 +186,8 @@ export function createPointerGesture<TData = unknown>(
   }
 
   const finish = (commit: boolean) => {
+    paintLift?.destroy()
+    paintLift = null
     const current = active
     const pointer = current ?? pending
     active = null
@@ -235,6 +242,7 @@ export function createPointerGesture<TData = unknown>(
     actions.select(itemId)
     pending = {
       itemId,
+      element: owner?.getAttribute(GRID_DATA.item) === itemId ? owner : null,
       pointerId: event.pointerId,
       clientStart: { x: event.clientX, y: event.clientY },
       local,
@@ -257,6 +265,9 @@ export function createPointerGesture<TData = unknown>(
       const dx = event.clientX - waiting.clientStart.x
       const dy = event.clientY - waiting.clientStart.y
       if (Math.hypot(dx, dy) < controller.getConfig().dragThreshold) return
+      // Measure before adapters publish their first move preview.
+      if (options.liftOnMove && waiting.element)
+        paintLift = liftItemPaint(waiting.element, waiting.clientStart)
       if (!gesture.beginMove(waiting.itemId, waiting.local, event.pointerId)) return cancel()
       pending = null
       active = {
@@ -296,6 +307,7 @@ export function createPointerGesture<TData = unknown>(
       gesture.updateResize(local, modifiers)
       return
     }
+    paintLift?.update({ x: clientX, y: clientY })
     gesture.updateMove(local, modifiers)
     if (scope) {
       const interaction = store.getSnapshot().interaction
@@ -363,6 +375,10 @@ export function createPointerGesture<TData = unknown>(
     keyDown,
     setOptions: (next) => {
       options = next
+      if (!next.liftOnMove) {
+        paintLift?.destroy()
+        paintLift = null
+      }
     },
     bindPointer: (element) => {
       const down = (event: PointerEvent) => pointerDown(event)

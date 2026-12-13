@@ -63,3 +63,35 @@ A scrolling ancestor clips the hit area of both source and destination. After sc
 Provider ids are generated with `useId()` and exposed through `useGridContext().id`; `onTransferOut(itemId, targetId)` and `onTransferIn(item, sourceId)` use them. Keep your own map from provider id to lane if you need names.
 
 <Demo id="multiple-grids" title="Multiple independent grids and shared-provider boundaries" />
+
+## Held paint outside a clipped source
+
+Enable `liftOnMove` on a canvas when its held items need to remain visible
+outside a scrolling or clipped ancestor:
+
+```tsx
+<GridCanvas liftOnMove>{/* items */}</GridCanvas>
+```
+
+The option is also available on `useGridInteraction`, `createPointerGesture`,
+`mountGrid`, the other framework canvases, and as `lift-on-move` on
+`<gridla-canvas>`. It defaults to `false`. It changes only pointer-move paint:
+the real item follows the pointer at its original grab offset in the browser's
+manual-popover top layer. The item stays in its original DOM parent, retaining
+framework state, inherited typography and nested scrolling. No clone, portal or
+permanent spacer is created. Existing solve/transfer previews remain independent.
+Resizing is unchanged. While enabled it takes precedence over `followPointer: false`.
+
+The paint session ends on commit, cancellation, Escape, lost capture, blur or
+adapter teardown. Its temporary rule and attributes are removed. Native
+`beforetoggle`/`toggle` events still apply; canceled openings keep local rendering.
+The held subtree does not accept pointer input during the session.
+
+This enhancement requires native popovers and permission to add a temporary
+stylesheet. Unsupported browsers, existing item popovers, Shadow DOM/slotted
+contexts, autofocus descendants, CSS zoom, rotation/mirroring/perspective and
+ancestor filters/opacity keep ordinary local rendering. Positive axis-aligned
+ancestor transforms/scales are supported. Inline `!important` geometry overrides
+also keep local rendering; avoid competing layered `!important` rules or
+interactive pointer overrides on a held subtree. Authored layout and DOM are
+unchanged when an enhancement is unavailable.

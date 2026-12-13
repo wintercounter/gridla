@@ -165,6 +165,7 @@ export function mountGrid<TData = unknown>(
     onItemClick: options.onItemClick,
     onDeleteKey: options.onDeleteKey,
     enabled: options.enabled,
+    liftOnMove: options.liftOnMove,
   })
 
   const records = new Map<string, ItemRecord<TData>>()
@@ -375,6 +376,7 @@ export function mountGrid<TData = unknown>(
         onItemClick: current.onItemClick,
         onDeleteKey: current.onDeleteKey,
         enabled: current.enabled,
+        liftOnMove: current.liftOnMove,
       })
       render(true)
     },

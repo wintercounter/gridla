@@ -15,6 +15,8 @@ Each entry names the entry point (`gridla`, `gridla/interaction`, or an adapter 
 
 ## Current release
 
+`0.2.3` adds opt-in `liftOnMove` across adapters, keeping the real held item visible beyond compatible clipping ancestors without changing its DOM parent or default solver behavior. See [held paint outside a clipped source](../recipes/multiple-canvases#held-paint-outside-a-clipped-source) for supported contexts and fallbacks.
+
 `0.2.0` adds the framework-neutral interaction layer (`gridla/interaction`) and adapters for plain DOM, Web Components, Vue, Svelte, Solid, Angular, and Qwik, with Preact supported through `gridla/react`; see the [adapters overview](../adapters/index). It also fixes `applyGap` spacing detection, cross-canvas transfer previews, and controlled providers under scheduled change detection.
 
 `0.1.0` was the initial public release: the framework-neutral core (model, geometry, projection, solvers, nested layouts, presets, instrumentation) and the React adapter.
