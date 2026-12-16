@@ -29,7 +29,7 @@ import type { GridContextValue, GridProviderProps, GridRuntime, TransferContextV
 
 ### GridProvider
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/provider.tsx#L160">qwik/provider.tsx:160</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/qwik/provider.tsx#L170">qwik/provider.tsx:170</a></span>
 
 Owns layout state and gesture state for one canvas. Place a [`GridCanvas`](/api/qwik/components#gridcanvas)
 inside it. The server renders the layout at its authored size from props
@@ -131,6 +131,10 @@ export type GridProviderProps<TData = unknown> = {
   snapDistance?: number
   /** When `false`, alignment snapping is skipped. Default `true`. */
   snap?: boolean
+  /** Collision policy during resizing. Default `shrink`. */
+  resizeStrategy?: 'push' | 'shrink' | 'block'
+  /** In push mode, neighbors follow a shrinking edge. Default `true`. */
+  followOnShrink?: boolean
   /** Project the layout onto the measured canvas size. Default `true`. */
   responsive?: boolean
   /** Minimum pointer travel before a press becomes a drag. Default `4`. */
@@ -155,6 +159,8 @@ export type GridProviderProps<TData = unknown> = {
 | `gap?` | `number` | Minimum distance kept between neighbors. Default `0`. |
 | `snapDistance?` | `number` | Distance within which edges attract. Default `24`. |
 | `snap?` | `boolean` | When `false`, alignment snapping is skipped. Default `true`. |
+| `resizeStrategy?` | `"push" \\| "shrink" \\| "block"` | Collision policy during resizing. Default `shrink`. |
+| `followOnShrink?` | `boolean` | In push mode, neighbors follow a shrinking edge. Default `true`. |
 | `responsive?` | `boolean` | Project the layout onto the measured canvas size. Default `true`. |
 | `dragThreshold?` | `number` | Minimum pointer travel before a press becomes a drag. Default `4`. |
 | `keyboardStep?` | `number` | Pixels moved per arrow key press. Default `8`; Shift multiplies by 4. |

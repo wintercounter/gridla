@@ -34,6 +34,42 @@ no drag-and-drop framework, zero runtime dependencies.
 npm install gridla
 ```
 
+## Edge scrolling during moves
+
+```tsx
+import { createAutoScroll } from 'gridla/auto-scroll'
+import { GridCanvas } from 'gridla/react'
+
+// A factory is safe to share: each canvas owns its animation state.
+const edgeScroll = createAutoScroll({ threshold: 48, maxSpeed: 800 })
+function Canvas() {
+  return <GridCanvas autoScroll={edgeScroll} />
+}
+```
+
+Pass the same optional behavior to `useGridInteraction`, `mountGrid` or
+`createPointerGesture`. Other framework canvases expose the same `autoScroll`
+option; custom elements expose an `autoScroll` JavaScript property. The threshold
+uses CSS pixels and speed uses pixels per second. It is disabled by default;
+ordinary interaction and adapter imports do not include the scroll engine.
+
+During a move, each axis scrolls its nearest eligible scroll container and then
+the viewport when that container reaches its limit. Speed increases toward the
+visible edge. Returning to the middle or leaving the visible edge stops motion.
+Native ancestor, canvas and viewport scrolling also rebase active pointer moves
+and resizes, so a held item follows a stationary pointer. Custom `toLocal`
+functions must read current geometry. Do not separately replay scroll events in
+an adapter. Escape, release, cancellation, capture loss, blur, disabling and
+teardown stop animation and listeners. Scrolling remains a preview; it does not
+add commits or undo entries.
+
+Ordinary reordering within a flexible column preserves each item's authored
+height and the column's gap slots. Smaller/equal moving items keep their center
+crossing threshold; a taller item caps the crossing offset by its neighbor's
+height so reverse moves remain reachable. Before crossing, vertical pushes keep
+the existing order or retain the origin when blocked. Cross-lane insertion and
+explicit distribution retain their existing fitting behavior.
+
 ## In sixty seconds
 
 ```ts
@@ -100,7 +136,9 @@ function Dashboard({ layout, setLayout }) {
   drop into an open pocket, or trim an oversized neighbor. Every result names
   the strategy it used.
 - **Resize that makes room.** `resizeItem` snaps the dragged edge to nearby
-  edges and shrinks only the neighbors the new rectangle actually collides with.
+  edges and shrinks colliding neighbors by default. Choose `resizeStrategy: 'push'`
+  to preserve neighbor sizes, or `'block'` to reject collisions. Push mode follows
+  shrinking edges unless `followOnShrink` is `false`.
 - **Place and transfer.** `placeItem` inserts a new item at a position or
   centered on a pointer; `transferItem` moves an item between two layouts and
   keeps its visual size when the canvases differ in scale.
@@ -112,7 +150,9 @@ function Dashboard({ layout, setLayout }) {
   returns every item in root coordinates, so containment is math, not
   stacking contexts. Bring your own tree shape through an adapter.
 - **Policies, not flags.** Items can be `locked` (a wall that never moves) or
-  `ignore` collisions (a ghost others move through). Sizing modes pin width,
+  `ignore` collisions (an overlay that moves through others and that others move
+  through). Moving an ignored item preserves every sibling while retaining canvas
+  bounds and optional edge snapping. Sizing modes pin width,
   height, or both across projections.
 - **Deterministic and immutable.** Equal inputs give equal outputs. Inputs are
   never mutated. Property tests enforce bounds, non-overlap, id conservation,

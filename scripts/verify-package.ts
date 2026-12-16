@@ -34,6 +34,8 @@ const REQUIRED_FILES = [
   'dist/react.d.ts',
   'dist/interaction.js',
   'dist/interaction.d.ts',
+  'dist/auto-scroll.js',
+  'dist/auto-scroll.d.ts',
   'dist/angular/fesm2022/gridla-angular.mjs',
   'dist/angular/index.d.ts',
 ]
@@ -205,6 +207,8 @@ await check('build', () => {
     'react.d.ts',
     'interaction.js',
     'interaction.d.ts',
+    'auto-scroll.js',
+    'auto-scroll.d.ts',
   ]) {
     if (!existsSync(path.join(DIST, file))) fail(`build did not produce dist/${file}`)
   }
@@ -570,6 +574,8 @@ await check('import without window/document/React', () => {
     const gridla = await import('gridla')
     assert.equal(typeof gridla.createItem, 'function')
     assert.equal(typeof gridla.moveItem, 'function')
+    const { createAutoScroll } = await import('gridla/auto-scroll')
+    assert.equal(typeof createAutoScroll(), 'function', 'optional behavior constructs without DOM globals')
     assert.equal(typeof globalThis.React, 'undefined', 'importing gridla must not define React')
     assert.equal(typeof window, 'undefined', 'importing gridla must not define window')
     const added = Object.keys(globalThis).filter((key) => !before.has(key))

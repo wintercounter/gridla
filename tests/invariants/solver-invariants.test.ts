@@ -291,6 +291,33 @@ describe('solver invariants', () => {
     )
   })
 
+  it.each(['push', 'block'] as const)(
+    'resizeItem %s preserves validity and immutable rejections',
+    (resizeStrategy) => {
+      fc.assert(
+        fc.property(gappedLayoutArb, resizeOpArb, snapArb, ({ gap, layout }, op, snap) => {
+          const frozen = deepFreeze(structuredClone(layout))
+          const before = snapshot(frozen)
+          const applied = apply(frozen, op, 0, { gap, snap, resizeStrategy })!
+          expect(snapshot(frozen)).toBe(before)
+          if (applied.result.accepted) {
+            assertAccepted(frozen, applied)
+            assertFixedAxesKept(frozen, applied.result.layout, applied.activeId)
+            for (const entry of applied.result.layout.items) {
+              if (entry.id === applied.activeId) continue
+              const previous = frozen.items.find((item) => item.id === entry.id)!
+              expect(entry.w).toBe(previous.w)
+              expect(entry.h).toBe(previous.h)
+            }
+          } else {
+            expect(applied.result.layout).toEqual(frozen)
+          }
+        }),
+        { numRuns: 500 },
+      )
+    },
+  )
+
   it('placeItem by position keeps every accepted layout valid', () => {
     fc.assert(
       fc.property(gappedLayoutArb, placeOpArb, snapArb, ({ gap, layout }, op, snap) => {

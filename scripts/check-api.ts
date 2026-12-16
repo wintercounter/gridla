@@ -54,6 +54,7 @@ const surface = [
   ...surfaceOf('index.d.ts', 'gridla'),
   ...surfaceOf('react.d.ts', 'gridla/react'),
   ...surfaceOf('interaction.d.ts', 'gridla/interaction'),
+  ...surfaceOf('auto-scroll.d.ts', 'gridla/auto-scroll'),
   ...surfaceOf('dom.d.ts', 'gridla/dom'),
   ...surfaceOf('elements.d.ts', 'gridla/elements'),
   ...surfaceOf('vue.d.ts', 'gridla/vue'),

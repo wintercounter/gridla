@@ -37,7 +37,7 @@ import type { MoveItemInput, NewGridItem, PlaceItemInput, ResizeItemInput, Solve
 
 ### edgeAlignedSlots
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/shared.ts#L295">core/solver/shared.ts:295</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/shared.ts#L304">core/solver/shared.ts:304</a></span>
 
 Every position aligned to a sibling or canvas edge where `item` could sit.
 
@@ -52,11 +52,18 @@ export function edgeAlignedSlots<T>(
 
 ### moveItem
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/move.ts#L1196">core/solver/move.ts:1196</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/move.ts#L1202">core/solver/move.ts:1202</a></span>
 
 Move one item to a requested position. Siblings are pushed, swapped,
 reordered, or shrunk as needed. Returns a new layout; inputs are not
 mutated.
+
+Reordering an eligible flexible column preserves individual item sizes and
+authored gap slots. Smaller/equal moving items cross a neighbor's midpoint
+with their center; a taller item caps its leading-edge offset at half that
+neighbor's height so reverse moves remain reachable. Before crossing, push
+only in the vertical travel direction, retaining the origin when blocked.
+Cross-lane insertion and its distribution behavior remain separate.
 
 ```ts
 export function moveItem<T = unknown>({
@@ -104,7 +111,7 @@ export function pushAndShrinkSiblings<T>(
 
 ### resizeByShrinkingNeighbors
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/resize.ts#L120">core/solver/resize.ts:120</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/resize.ts#L121">core/solver/resize.ts:121</a></span>
 
 Trim neighbors that the resized rectangle newly collides with. Neighbors
 that already overlapped the original rect, ghosts, and locked items are not
@@ -126,7 +133,7 @@ export function resizeByShrinkingNeighbors<T>({
 
 ### resizeItem
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/resize.ts#L215">core/solver/resize.ts:215</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/resize.ts#L216">core/solver/resize.ts:216</a></span>
 
 Resize one item. Provide `edge` + `delta` for interactive resizing, or
 `rect` for programmatic resizing. Returns a new layout; inputs are not
@@ -180,7 +187,7 @@ export function transferItem<T = unknown>({
 
 ### MoveItemInput
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/move.ts#L1183">core/solver/move.ts:1183</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/move.ts#L1182">core/solver/move.ts:1182</a></span>
 
 Input for [`moveItem`](#moveitem).
 
@@ -255,7 +262,7 @@ export type PlaceItemInput<T = unknown> = {
 
 ### ResizeItemInput
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/resize.ts#L195">core/solver/resize.ts:195</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/resize.ts#L196">core/solver/resize.ts:196</a></span>
 
 Input for [`resizeItem`](#resizeitem). Use `edge` + `delta` for a drag, or `rect` for a
 programmatic size.
@@ -288,7 +295,7 @@ export type ResizeItemInput<T = unknown> = {
 
 ### SolveOptions
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/shared.ts#L39">core/solver/shared.ts:39</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/shared.ts#L40">core/solver/shared.ts:40</a></span>
 
 Tuning shared by every solver: minimum gap, snapping, and tracing. Every field
 is optional.
@@ -305,6 +312,10 @@ export type SolveOptions = {
    * apply. Default `true`.
    */
   snap?: boolean
+  /** Collision response during resizing. Default `shrink` preserves existing behavior. */
+  resizeStrategy?: GridResizeStrategy
+  /** In push mode, adjacent chains follow a contracting edge. Default `true`. */
+  followOnShrink?: boolean
   /** Receives one event per solve describing which strategy produced the result. */
   onTrace?: TraceCallback
 }
@@ -315,11 +326,13 @@ export type SolveOptions = {
 | `gap?` | `number` | Minimum distance kept between neighbors. Default `0`. |
 | `snapDistance?` | `number` | Distance within which edges attract. Default `24`. |
 | `snap?` | `boolean` | When `false`, alignment snapping is skipped so the item tracks the requested position exactly. Bounds, gap, and constraint rules still apply. Default `true`. |
+| `resizeStrategy?` | `GridResizeStrategy` | Collision response during resizing. Default `shrink` preserves existing behavior. |
+| `followOnShrink?` | `boolean` | In push mode, adjacent chains follow a contracting edge. Default `true`. |
 | `onTrace?` | `TraceCallback` | Receives one event per solve describing which strategy produced the result. |
 
 ### SolveResult
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/shared.ts#L71">core/solver/shared.ts:71</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/solver/shared.ts#L80">core/solver/shared.ts:80</a></span>
 
 Outcome of a solve. `layout` is always a complete, independent copy.
 

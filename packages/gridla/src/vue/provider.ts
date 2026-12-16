@@ -82,6 +82,11 @@ export const GridProvider = defineComponent({
     keyboardStep: { type: Number, default: undefined },
     selectedId: { type: String as PropType<string | null>, default: undefined },
     gap: { type: Number, default: undefined },
+    resizeStrategy: {
+      type: String as PropType<SolveOptions['resizeStrategy']>,
+      default: undefined,
+    },
+    followOnShrink: { type: Boolean, default: undefined },
     snapDistance: { type: Number, default: undefined },
     snap: { type: Boolean, default: undefined },
     onTrace: {
@@ -117,6 +122,8 @@ export const GridProvider = defineComponent({
         keyboardStep: props.keyboardStep ?? bundled.keyboardStep,
         selectedId: props.selectedId,
         gap: props.gap ?? bundled.gap,
+        resizeStrategy: props.resizeStrategy ?? bundled.resizeStrategy,
+        followOnShrink: props.followOnShrink ?? bundled.followOnShrink,
         snapDistance: props.snapDistance ?? bundled.snapDistance,
         snap: props.snap ?? bundled.snap,
         onTrace: props.onTrace ?? bundled.onTrace,

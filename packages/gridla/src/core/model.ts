@@ -110,6 +110,9 @@ export type GridEdges = {
 /** Compass edge or corner used to resize an item. */
 export type GridResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
+/** How resizing makes room when the active item reaches a solid neighbor. */
+export type GridResizeStrategy = 'push' | 'shrink' | 'block'
+
 /** Horizontal (`x`) or vertical (`y`) axis. */
 export type GridAxis = 'x' | 'y'
 
@@ -150,7 +153,8 @@ export const MIN_ITEM_SIZE = 1
 
 /**
  * True when the item's collision policy is `ignore`, so solvers move, resize,
- * and place other items straight through it.
+ * and place other items straight through it. Its own moves and resizes also
+ * leave siblings unchanged while respecting bounds and optional snapping.
  */
 export function isGhost(item: Pick<GridItem, 'policy'>): boolean {
   return item.policy?.collision === 'ignore'

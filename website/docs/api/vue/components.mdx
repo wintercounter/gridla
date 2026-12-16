@@ -50,12 +50,12 @@ provider, and wires pointer and keyboard handling through
 height (or let it follow the layout with `:responsive="false"`).
 
 ```ts
-export const GridCanvas: DefineComponent<ExtractPropTypes<{ enabled: { type: BooleanConstructor; default: boolean; }; liftOnMove: { type: BooleanConstructor; default: boolean; }; }>, () => VNode<RendererNode, RendererElement, { [key: string]: any; }>, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, { itemClick: (_itemId: string) => true; deleteKey: (_itemId: string) => true; }, string, PublicProps, ToResolvedProps<ExtractPropTypes<{ enabled: { type: BooleanConstructor; default: boolean; }; liftOnMove: { type: BooleanConstructor; default: boolean; }; }>, { itemClick: (_itemId: string) => true; deleteKey: (_itemId: string) => true; }>, { enabled: boolean; liftOnMove: boolean; }, SlotsType<{ default?: () => VNode[]; }>, {}, {}, string, ComponentProvideOptions, true, {}, any>
+export const GridCanvas: DefineComponent<ExtractPropTypes<{ enabled: { type: BooleanConstructor; default: boolean; }; liftOnMove: { type: BooleanConstructor; default: boolean; }; autoScroll: { type: PropType<GridAutoScrollBehavior>; }; }>, () => VNode<RendererNode, RendererElement, { [key: string]: any; }>, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, { itemClick: (_itemId: string) => true; deleteKey: (_itemId: string) => true; }, string, PublicProps, ToResolvedProps<ExtractPropTypes<{ enabled: { type: BooleanConstructor; default: boolean; }; liftOnMove: { type: BooleanConstructor; default: boolean; }; autoScroll: { type: PropType<GridAutoScrollBehavior>; }; }>, { itemClick: (_itemId: string) => true; deleteKey: (_itemId: string) => true; }>, { enabled: boolean; liftOnMove: boolean; }, SlotsType<{ default?: () => VNode[]; }>, {}, {}, string, ComponentProvideOptions, true, {}, any>
 ```
 
 ### GridItem
 
-<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L193">vue/components.ts:193</a></span>
+<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L199">vue/components.ts:199</a></span>
 
 Positions one item inside [`GridCanvas`](/api/qwik/components#gridcanvas). Headless: it renders a `div` with
 geometry styles and data attributes and leaves appearance to you. The
@@ -67,7 +67,7 @@ export const GridItem: DefineComponent<ExtractPropTypes<{ id: { type: StringCons
 
 ### GridPreviewOutline
 
-<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L278">vue/components.ts:278</a></span>
+<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L284">vue/components.ts:284</a></span>
 
 Renders a box where the active item will land when released. Renders
 nothing when no gesture is in progress.
@@ -118,7 +118,7 @@ export type GridCanvasProps = {
 
 ### GridItemProps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L167">vue/components.ts:167</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L173">vue/components.ts:173</a></span>
 
 Props of [`GridItem`](/api/qwik/components#griditem). `id` selects the item; the rest control drag surfaces,
 built-in resize handles, and how the element is positioned. Other
@@ -158,7 +158,7 @@ export type GridItemProps = {
 
 ### GridItemSlotProps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L152">vue/components.ts:152</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L158">vue/components.ts:158</a></span>
 
 Passed to the [`GridItem`](/api/qwik/components#griditem) default slot: the item's [`GridItemView`](/api/qwik/hooks#griditemview) plus
 attribute objects for drag and resize handles (spread them with `v-bind`).
@@ -182,7 +182,7 @@ export type GridItemSlotProps = GridItemView & {
 
 ### GridPreviewOutlineProps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L270">vue/components.ts:270</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/vue/components.ts#L276">vue/components.ts:276</a></span>
 
 Props of [`GridPreviewOutline`](/api/qwik/components#gridpreviewoutline): the positioning mode (`transform` by
 default). Other attributes fall through to the rendered `div`.

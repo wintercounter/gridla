@@ -25,6 +25,7 @@ export type SolveStrategy =
   | 'fallback-snap'
   | 'resize'
   | 'resize-shrink-neighbors'
+  | 'resize-push-neighbors'
   | 'open'
   | 'adjacent'
   | 'stack-below'

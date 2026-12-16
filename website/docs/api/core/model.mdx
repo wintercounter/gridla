@@ -11,7 +11,7 @@ The public data model. Every type is a plain, serializable object; the core neve
 
 ```ts
 import { DEFAULT_CANVAS, DEFAULT_SNAP_DISTANCE, EMPTY_PADDING, isFixedHeight, isFixedOnAxis, isFixedWidth, isGhost, isLocked, MIN_ITEM_SIZE } from 'gridla'
-import type { GridAxis, GridBounds, GridCanvas, GridEdges, GridHeightMode, GridItem, GridItemConstraints, GridItemPolicy, GridItemSize, GridLayout, GridPadding, GridPoint, GridRect, GridResizeEdge, GridSize, GridSizeMode } from 'gridla'
+import type { GridAxis, GridBounds, GridCanvas, GridEdges, GridHeightMode, GridItem, GridItemConstraints, GridItemPolicy, GridItemSize, GridLayout, GridPadding, GridPoint, GridRect, GridResizeEdge, GridResizeStrategy, GridSize, GridSizeMode } from 'gridla'
 ```
 
 | Export | Kind | Summary |
@@ -33,6 +33,7 @@ import type { GridAxis, GridBounds, GridCanvas, GridEdges, GridHeightMode, GridI
 | [`GridPoint`](#gridpoint) | type | A point in canvas pixel coordinates. |
 | [`GridRect`](#gridrect) | type | A positioned rectangle. |
 | [`GridResizeEdge`](#gridresizeedge) | type | Compass edge or corner used to resize an item. |
+| [`GridResizeStrategy`](#gridresizestrategy) | type | How resizing makes room when the active item reaches a solid neighbor. |
 | [`GridSize`](#gridsize) | type | A width and height in pixels. |
 | [`GridSizeMode`](#gridsizemode) | type | Which axes keep their pixel size when the layout is projected to another canvas size. |
 | [`isFixedHeight`](#isfixedheight) | function | True when `sizeMode` pins the height (`fixed-h` or `fixed`). |
@@ -46,7 +47,7 @@ import type { GridAxis, GridBounds, GridCanvas, GridEdges, GridHeightMode, GridI
 
 ### isFixedHeight
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L173">core/model.ts:173</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L177">core/model.ts:177</a></span>
 
 True when `sizeMode` pins the height (`fixed-h` or `fixed`).
 
@@ -56,7 +57,7 @@ export function isFixedHeight(item: Pick<GridItem, 'sizeMode'>): boolean
 
 ### isFixedOnAxis
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L178">core/model.ts:178</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L182">core/model.ts:182</a></span>
 
 True when `sizeMode` pins the given axis: the width for `x`, the height for `y`.
 
@@ -66,7 +67,7 @@ export function isFixedOnAxis(item: Pick<GridItem, 'sizeMode'>, axis: GridAxis):
 
 ### isFixedWidth
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L168">core/model.ts:168</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L172">core/model.ts:172</a></span>
 
 True when `sizeMode` pins the width (`fixed-w` or `fixed`).
 
@@ -76,10 +77,11 @@ export function isFixedWidth(item: Pick<GridItem, 'sizeMode'>): boolean
 
 ### isGhost
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L155">core/model.ts:155</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L159">core/model.ts:159</a></span>
 
 True when the item's collision policy is `ignore`, so solvers move, resize,
-and place other items straight through it.
+and place other items straight through it. Its own moves and resizes also
+leave siblings unchanged while respecting bounds and optional snapping.
 
 ```ts
 export function isGhost(item: Pick<GridItem, 'policy'>): boolean
@@ -87,7 +89,7 @@ export function isGhost(item: Pick<GridItem, 'policy'>): boolean
 
 ### isLocked
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L163">core/model.ts:163</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L167">core/model.ts:167</a></span>
 
 True when the item's movement policy is `locked`: it still blocks, but never
 moves or resizes as a side effect of another item's operation.
@@ -100,7 +102,7 @@ export function isLocked(item: Pick<GridItem, 'policy'>): boolean
 
 ### DEFAULT_CANVAS
 
-<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L138">core/model.ts:138</a></span>
+<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L141">core/model.ts:141</a></span>
 
 Canvas used when none is given: 1200 x 720 pixels, no padding, `bounded`
 height mode. Frozen.
@@ -111,7 +113,7 @@ export const DEFAULT_CANVAS: Readonly<GridCanvas>
 
 ### DEFAULT_SNAP_DISTANCE
 
-<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L146">core/model.ts:146</a></span>
+<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L149">core/model.ts:149</a></span>
 
 Default distance in pixels within which edges attract each other.
 
@@ -121,7 +123,7 @@ export const DEFAULT_SNAP_DISTANCE: 24
 
 ### EMPTY_PADDING
 
-<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L127">core/model.ts:127</a></span>
+<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L130">core/model.ts:130</a></span>
 
 Zero padding on every side. Frozen; shared by [`DEFAULT_CANVAS`](#default_canvas).
 
@@ -131,7 +133,7 @@ export const EMPTY_PADDING: Readonly<GridPadding>
 
 ### MIN_ITEM_SIZE
 
-<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L149">core/model.ts:149</a></span>
+<span className="g-api-meta">const · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L152">core/model.ts:152</a></span>
 
 Smallest width or height an item may have.
 
@@ -143,7 +145,7 @@ export const MIN_ITEM_SIZE: 1
 
 ### GridAxis
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L114">core/model.ts:114</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L117">core/model.ts:117</a></span>
 
 Horizontal (`x`) or vertical (`y`) axis.
 
@@ -153,7 +155,7 @@ export type GridAxis = 'x' | 'y'
 
 ### GridBounds
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L120">core/model.ts:120</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L123">core/model.ts:123</a></span>
 
 Bounds a solver operates against. Derived from a canvas; `height` is `null`
 for scrollable canvases.
@@ -427,6 +429,16 @@ Compass edge or corner used to resize an item.
 
 ```ts
 export type GridResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+```
+
+### GridResizeStrategy
+
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/core/model.ts#L114">core/model.ts:114</a></span>
+
+How resizing makes room when the active item reaches a solid neighbor.
+
+```ts
+export type GridResizeStrategy = 'push' | 'shrink' | 'block'
 ```
 
 ### GridSize

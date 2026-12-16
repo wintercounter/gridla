@@ -3,30 +3,33 @@
     "gzip": 25600
   },
   "gridla/react": {
-    "gzip": 27400
+    "gzip": 27800
   },
   "gridla/interaction": {
-    "gzip": 24800
+    "gzip": 25900
   },
   "gridla/dom": {
-    "gzip": 27200
-  },
-  "gridla/elements": {
-    "gzip": 28400
-  },
-  "gridla/vue": {
     "gzip": 27700
   },
+  "gridla/elements": {
+    "gzip": 28800
+  },
+  "gridla/vue": {
+    "gzip": 28100
+  },
   "gridla/qwik": {
-    "gzip": 27100
+    "gzip": 27500
   },
   "gridla/svelte": {
     "gzip": 3500
   },
   "gridla/solid": {
-    "gzip": 27500
+    "gzip": 27900
   },
   "gridla/angular": {
     "gzip": 5700
+  },
+  "gridla/auto-scroll": {
+    "gzip": 1200
   }
 }

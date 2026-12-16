@@ -1,6 +1,6 @@
 {
   "name": "gridla",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Pixel-based grid and nested-layout engine with move, resize, place, and transfer solving. Framework-neutral core with an optional React adapter.",
   "keywords": [
     "dashboard",
@@ -49,6 +49,10 @@
     "./interaction": {
       "types": "./dist/interaction.d.ts",
       "default": "./dist/interaction.js"
+    },
+    "./auto-scroll": {
+      "types": "./dist/auto-scroll.d.ts",
+      "default": "./dist/auto-scroll.js"
     },
     "./angular": {
       "types": "./dist/angular/index.d.ts",

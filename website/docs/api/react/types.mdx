@@ -205,6 +205,8 @@ export type GridProviderConfig = GridControllerConfig
 | `gap?` | `number` | Minimum distance kept between neighbors. Default `0`. |
 | `snapDistance?` | `number` | Distance within which edges attract. Default `24`. |
 | `snap?` | `boolean` | When `false`, alignment snapping is skipped so the item tracks the requested position exactly. Bounds, gap, and constraint rules still apply. Default `true`. |
+| `resizeStrategy?` | `GridResizeStrategy` | Collision response during resizing. Default `shrink` preserves existing behavior. |
+| `followOnShrink?` | `boolean` | In push mode, adjacent chains follow a contracting edge. Default `true`. |
 | `onTrace?` | `TraceCallback` | Receives one event per solve describing which strategy produced the result. |
 | `responsive` | `boolean` | Project the layout onto the measured canvas size. When `false`, the canvas element is sized to the layout instead. Default `true`. |
 | `dragThreshold` | `number` | Minimum pointer travel before a press becomes a drag. Default `4`. |

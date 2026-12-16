@@ -4,7 +4,7 @@
  *
  * Strategies run in order; each has a clear gate so behavior is predictable:
  *
- *  0. origin: requested position is within 4px of the current position.
+ *  0. origin: unchanged position, or within 4px when snapping is enabled.
  *  0b. reorder-column: item is part of a tight column; reorder it.
  *  1. push-x / push-y: slide overlapping siblings along one axis.
  *  1c. reorder-row: item is part of a tight row; reorder it.
@@ -470,90 +470,89 @@ function tryChainColumnReorder<T>({
   bounds: GridBounds
   currentItems: readonly GridItem<T>[]
   gap: number
-}): InternalResult<T> | null {
+}): (InternalResult<T> & { strategy: 'reorder-column' | 'push-y' | 'origin' }) | null {
   const origin = findById(currentItems, active.id)
-  if (!origin) return null
+  if (!origin || active.y === origin.y) return null
   const TOL = 4
-  const members = baseItems
+  const fullChain = [...baseItems, origin]
     .filter(
       (it) =>
-        !isGhost(it) &&
-        !isLocked(it) &&
-        Math.abs(it.x - origin.x) <= TOL &&
-        Math.abs(it.w - origin.w) <= TOL,
+        it === origin ||
+        (!isLocked(it) && Math.abs(it.x - origin.x) <= TOL && Math.abs(it.w - origin.w) <= TOL),
     )
     .sort((a, b) => a.y - b.y)
-  if (members.length < 2) return null
-  // Heights are equalized across the column; a fixed-height member cannot take part.
-  if (members.some((it) => isFixedHeight(it)) || isFixedHeight(origin)) return null
+  if (fullChain.length < 3) return null
+  // Keep this path's existing flexible-height eligibility. Inserting into a
+  // different lane still has its separate size/distribution contract below.
+  if (fullChain.some(isFixedHeight)) return null
 
   const activeRight = itemRight(active)
-  const xOverlapsChain = members.some(
-    (it) => Math.min(activeRight, itemRight(it)) - Math.max(active.x, it.x) >= active.w * 0.25,
+  const xOverlapsChain = fullChain.some(
+    (it) =>
+      it !== origin &&
+      Math.min(activeRight, itemRight(it)) - Math.max(active.x, it.x) >= active.w * 0.25,
   )
   if (!xOverlapsChain) return null
 
-  const currentLogicalIndex = members.filter((it) => it.y < origin.y).length
-  const desiredCenter = active.y + active.h / 2
-  let newLogicalIndex = members.length
-  for (let i = 0; i < members.length; i += 1) {
-    if (desiredCenter < members[i].y + members[i].h / 2) {
-      newLogicalIndex = i
-      break
-    }
+  const currentLogicalIndex = fullChain.indexOf(origin)
+  let newLogicalIndex = currentLogicalIndex
+  const down = active.y > origin.y
+  // Preserve the center-crossing threshold for smaller/equal moving items.
+  // A taller item uses at most half the neighbor's height from its leading
+  // edge, so reversing a long feed above a short composer remains reachable.
+  const step = down ? 1 : -1
+  const leadingEdge = down ? itemBottom(active) : active.y
+  while (fullChain[newLogicalIndex + step]) {
+    const neighbor = fullChain[newLogicalIndex + step]
+    const probe = leadingEdge - (step * Math.min(active.h, neighbor.h)) / 2
+    const midpoint = neighbor.y + neighbor.h / 2
+    if (down ? probe < midpoint : probe >= midpoint) break
+    newLogicalIndex += step
+  }
+  // Equal-height items at the very top cannot cross the remaining midpoint
+  // without leaving the canvas. Exact top-edge intent still allows prepend.
+  if (!down && active.y <= bounds.padding.top) newLogicalIndex = 0
+  if (newLogicalIndex === currentLogicalIndex) {
+    // A generic forward-first push can move an earlier sibling below the held
+    // item before its midpoint is crossed. Keep vertical intent in this lane:
+    // push in the travel direction, or retain the origin when there is no room.
+    // Horizontal/mostly horizontal motion keeps the ordinary solver path.
+    if (
+      Math.abs(active.x - origin.x) >= Math.abs(active.y - origin.y) ||
+      !fullChain.some((it) => it !== origin && rectsViolateGap(it, active, gap))
+    )
+      return null
+    const pushed = pushAttempt(active, baseItems, bounds, gap, 'y', down ? 'forward' : 'backward')
+    return pushed
+      ? {
+          item: active,
+          items: [...pushed, ...currentItems.filter(isGhost), active],
+          strategy: 'push-y',
+        }
+      : { item: origin, items: cloneItems(currentItems), strategy: 'origin' }
   }
 
-  const innerTop = bounds.padding.top
-  const innerBottom = boundsInnerBottom(bounds)
-  const EDGE_TOL = 2
-  const activeBottom = active.y + active.h
-  if (
-    Number.isFinite(innerBottom) &&
-    activeBottom >= innerBottom - EDGE_TOL &&
-    members.length > 0
-  ) {
-    newLogicalIndex = members.length
-  } else if (active.y <= innerTop + EDGE_TOL) {
-    newLogicalIndex = 0
-  }
-  if (newLogicalIndex === currentLogicalIndex) return null
-
-  const reordered = [...members]
+  const reordered = [...fullChain]
+  reordered.splice(currentLogicalIndex, 1)
   reordered.splice(newLogicalIndex, 0, origin)
-  const fullChain = [...members, origin].sort((a, b) => a.y - b.y)
-  const chainTop = fullChain[0].y
-  const chainBottom = itemBottom(fullChain[fullChain.length - 1])
-  const chainHeight = chainBottom - chainTop
-
-  const N = reordered.length
-  const numGaps = N - 1
-  const contentBudget = chainHeight - numGaps * gap
-  if (contentBudget < N) return null
-  const equalH = Math.floor(contentBudget / N)
-  const lastH = contentBudget - equalH * (N - 1)
-  if (reordered.some((it, i) => (it.minH ?? MIN_ITEM_SIZE) > (i === N - 1 ? lastH : equalH)))
-    return null
-  const newHeights = new Map<string, number>()
-  for (let i = 0; i < N; i += 1) newHeights.set(reordered[i].id, i === N - 1 ? lastH : equalH)
-
-  let cursor = chainTop
+  // Gaps belong to the authored column slots. Reordering changes positions,
+  // never item heights or the column extent, including intentionally loose gaps.
+  let cursor = fullChain[0].y
   const newPositions = new Map<string, number>()
-  for (let i = 0; i < N; i += 1) {
+  for (let i = 0; i < reordered.length; i += 1) {
     const it = reordered[i]
     newPositions.set(it.id, cursor)
-    cursor += newHeights.get(it.id) ?? it.h
-    if (i < numGaps) cursor += gap
+    const nextSlot = fullChain[i + 1]
+    cursor += it.h + (nextSlot ? nextSlot.y - itemBottom(fullChain[i]) : 0)
   }
   const next = currentItems.map((it) => {
-    const newY = newPositions.get(it.id)
-    const newH = newHeights.get(it.id)
-    if (newY === undefined || newH === undefined) return { ...it }
-    return { ...it, y: newY, h: newH }
+    const y = newPositions.get(it.id)
+    return y === undefined ? { ...it } : { ...it, y }
   })
   if (!withinBoundsAndNoOverlap(next, bounds)) return null
   const newActive = findById(next, active.id)
   if (!newActive) return null
-  return { item: newActive, items: next }
+  return { item: newActive, items: next, strategy: 'reorder-column' }
 }
 
 function tryInsertIntoRow<T>({
@@ -1192,6 +1191,13 @@ export type MoveItemInput<T = unknown> = {
  * Move one item to a requested position. Siblings are pushed, swapped,
  * reordered, or shrunk as needed. Returns a new layout; inputs are not
  * mutated.
+ *
+ * Reordering an eligible flexible column preserves individual item sizes and
+ * authored gap slots. Smaller/equal moving items cross a neighbor's midpoint
+ * with their center; a taller item caps its leading-edge offset at half that
+ * neighbor's height so reverse moves remain reachable. Before crossing, push
+ * only in the vertical travel direction, retaining the origin when blocked.
+ * Cross-lane insertion and its distribution behavior remain separate.
  */
 export function moveItem<T = unknown>({
   layout,
@@ -1253,7 +1259,10 @@ export function moveItem<T = unknown>({
         : Math.max(innerTop, Math.min(item.y, innerBottom - item.h)),
   })
 
-  const ORIGIN_SNAP_TOL = 4
+  // Exact-origin drops remain accepted even for legacy layouts whose existing
+  // gaps are narrower than the configured gap. Nearby positions must only
+  // return to the origin when snapping is enabled, so fine nudges stay exact.
+  const ORIGIN_SNAP_TOL = snap ? 4 : 0
   if (
     Math.abs(desired.x - origin.x) <= ORIGIN_SNAP_TOL &&
     Math.abs(desired.y - origin.y) <= ORIGIN_SNAP_TOL &&
@@ -1261,6 +1270,17 @@ export function moveItem<T = unknown>({
     desired.h === origin.h
   ) {
     return done('origin', true, origin, replaceItem(currentItems, origin))
+  }
+
+  // Collision-ignored items are independent overlays even while active.
+  // Keep the normal bounds/origin/edge snapping, but never let their overlap
+  // enter sibling push, swap, reorder or shrink strategies.
+  if (isGhost(origin)) {
+    const aligned = snap
+      ? (snapCandidates(desired, baseItems, bounds, gap, snapDistance)[0] ?? desired)
+      : desired
+    const strategy = aligned.x === desired.x && aligned.y === desired.y ? 'free' : 'snap'
+    return done(strategy, true, aligned, replaceItem(currentItems, aligned))
   }
 
   const earlyColReordered = tryChainColumnReorder({
@@ -1271,7 +1291,13 @@ export function moveItem<T = unknown>({
     gap,
   })
   if (earlyColReordered) {
-    return done('reorder-column', true, earlyColReordered.item, earlyColReordered.items, true)
+    return done(
+      earlyColReordered.strategy,
+      true,
+      earlyColReordered.item,
+      earlyColReordered.items,
+      earlyColReordered.strategy !== 'origin',
+    )
   }
 
   const overlapsRowSibling = baseItems.some(

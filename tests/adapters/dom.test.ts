@@ -322,3 +322,25 @@ describe('mountGrid', () => {
     outerElement.remove()
   })
 })
+
+it('forwards resize policy changes through mountGrid', () => {
+  const element = canvasElement()
+  const layout: GridLayout = {
+    canvas: { width: 1000, height: 600, padding, heightMode: 'bounded' },
+    items: [createItem('a', { w: 100, h: 100 }, 0, 0), createItem('b', { w: 100, h: 100 }, 100, 0)],
+  }
+  const grid = mountGrid(element, {
+    defaultLayout: layout,
+    responsive: false,
+    snap: false,
+    resizeStrategy: 'push',
+  })
+  expect(grid.controller.actions.resize('a', { rect: { w: 120 } })).toBe(true)
+  expect(
+    grid.controller.store.getSnapshot().layout.items.find((item) => item.id === 'b'),
+  ).toMatchObject({ x: 120, w: 100 })
+  grid.setOptions({ resizeStrategy: 'block' })
+  expect(grid.controller.actions.resize('a', { rect: { w: 140 } })).toBe(false)
+  grid.destroy()
+  element.remove()
+})

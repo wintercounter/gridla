@@ -255,3 +255,88 @@ describe('destroy', () => {
     expect(sizes).toHaveLength(1)
   })
 })
+
+describe('resize strategies through the controller', () => {
+  const fixture = (): GridLayout => ({
+    canvas: { width: 600, height: 300, padding, heightMode: 'bounded' },
+    items: [createItem('a', { w: 100, h: 100 }, 0, 0), createItem('b', { w: 100, h: 100 }, 100, 0)],
+  })
+
+  it('uses push for previews and commits, and follows shrink unless disabled', () => {
+    const onCommit = mock((_detail: GridChangeDetail) => {})
+    const controller = createGridController({
+      defaultLayout: fixture(),
+      resizeStrategy: 'push',
+      snap: false,
+      onCommit,
+    })
+    controller.gesture.beginResize('a', 'e', { x: 100, y: 50 }, 1)
+    controller.gesture.updateResize({ x: 140, y: 50 }, { snap: false })
+    expect(itemOf(controller.store.getSnapshot().preview!.layout, 'b')).toMatchObject({
+      x: 140,
+      w: 100,
+    })
+    controller.gesture.commit()
+    expect(itemOf(controller.store.getSnapshot().layout, 'b')).toMatchObject({ x: 140, w: 100 })
+    expect(onCommit).toHaveBeenCalledWith({
+      reason: 'resize',
+      itemId: 'a',
+      strategy: 'resize-push-neighbors',
+    })
+    expect(controller.actions.resize('a', { edge: 'e', delta: { x: -20, y: 0 } })).toBe(true)
+    expect(itemOf(controller.store.getSnapshot().layout, 'b')?.x).toBe(120)
+    expect(
+      controller.actions.resize(
+        'a',
+        { edge: 'e', delta: { x: -20, y: 0 } },
+        { followOnShrink: false },
+      ),
+    ).toBe(true)
+    expect(itemOf(controller.store.getSnapshot().layout, 'b')?.x).toBe(120)
+    controller.destroy()
+  })
+
+  it('pushes below a scrollable canvas bottom in the gesture preview and commit', () => {
+    const layout = fixture()
+    layout.canvas = { ...layout.canvas, height: 200, heightMode: 'scrollable' }
+    layout.items = [
+      createItem('a', { w: 100, h: 100 }, 0, 0),
+      createItem('b', { w: 100, h: 100 }, 0, 100),
+    ]
+    const controller = createGridController({
+      defaultLayout: layout,
+      resizeStrategy: 'push',
+      snap: false,
+    })
+    controller.gesture.beginResize('a', 's', { x: 50, y: 100 }, 1)
+    controller.gesture.updateResize({ x: 50, y: 200 }, { snap: false })
+    expect(itemOf(controller.store.getSnapshot().preview!.layout, 'b')).toMatchObject({
+      y: 200,
+      h: 100,
+    })
+    controller.gesture.commit()
+    expect(itemOf(controller.store.getSnapshot().layout, 'b')).toMatchObject({ y: 200, h: 100 })
+    expect(controller.store.getSnapshot().source.canvas.height).toBe(200)
+    controller.destroy()
+  })
+
+  it('recomputes an active resize when policy changes and never commits an obsolete preview', () => {
+    const controller = createGridController({
+      defaultLayout: fixture(),
+      resizeStrategy: 'push',
+      snap: false,
+    })
+    controller.gesture.beginResize('a', 'e', { x: 100, y: 50 }, 1)
+    controller.gesture.updateResize({ x: 140, y: 50 }, { snap: false })
+    expect(controller.store.getSnapshot().preview?.accepted).toBe(true)
+    controller.setOptions({ resizeStrategy: 'block', snap: false })
+    expect(controller.store.getSnapshot().preview).toBeNull()
+    controller.gesture.commit()
+    expect(itemOf(controller.store.getSnapshot().layout, 'a')?.w).toBe(100)
+    expect(controller.actions.resize('a', { rect: { w: 140 } })).toBe(false)
+    expect(controller.actions.resize('a', { rect: { w: 140 } }, { resizeStrategy: 'push' })).toBe(
+      true,
+    )
+    controller.destroy()
+  })
+})

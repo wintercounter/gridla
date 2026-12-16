@@ -11,7 +11,7 @@ import {
 
 import type { GridResizeEdge } from '../core'
 import { GRID_DATA } from '../interaction/attributes'
-import { createPointerGesture } from '../interaction/gesture'
+import { createPointerGesture, type GridAutoScrollBehavior } from '../interaction/gesture'
 import { observeSize } from '../interaction/measure'
 import { useGridContext } from './context'
 import { rectStyle, resizeHandleStyle, selectItemView, type GridPositioning } from './view'
@@ -38,6 +38,8 @@ export type GridCanvasProps = DivProps & {
   enabled?: boolean
   /** Lift held item paint into the native top layer. Default `false`. */
   liftOnMove?: boolean
+  /** Optional edge scrolling during moves; default disabled. */
+  autoScroll?: GridAutoScrollBehavior
 }
 
 /**
@@ -47,7 +49,7 @@ export type GridCanvasProps = DivProps & {
  * follow the layout with `responsive={false}` on the provider).
  */
 export const GridCanvas = component$<GridCanvasProps>(
-  ({ onItemClick$, onDeleteKey$, enabled, liftOnMove, style, ...rest }) => {
+  ({ onItemClick$, onDeleteKey$, enabled, liftOnMove, autoScroll, style, ...rest }) => {
     const ctx = useGridContext()
     const ref = useSignal<HTMLDivElement>()
 
@@ -58,6 +60,7 @@ export const GridCanvas = component$<GridCanvasProps>(
         const controller = track(() => ctx.runtime.controller)
         const isEnabled = track(() => enabled)
         const shouldLift = track(() => liftOnMove)
+        const scrollEdges = track(() => autoScroll)
         const element = ref.value
         if (!controller || !element) return
         controller.gesture.setElement(element)
@@ -65,6 +68,7 @@ export const GridCanvas = component$<GridCanvasProps>(
           scope: ctx.runtime.scope ?? null,
           enabled: isEnabled,
           liftOnMove: shouldLift,
+          autoScroll: scrollEdges,
           onItemClick: onItemClick$ ? (itemId) => void onItemClick$(itemId) : undefined,
           onDeleteKey: onDeleteKey$ ? (itemId) => void onDeleteKey$(itemId) : undefined,
         })

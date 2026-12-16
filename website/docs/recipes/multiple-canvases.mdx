@@ -70,7 +70,9 @@ Enable `liftOnMove` on a canvas when its held items need to remain visible
 outside a scrolling or clipped ancestor:
 
 ```tsx
-<GridCanvas liftOnMove>{/* items */}</GridCanvas>
+import { GridCanvas } from 'gridla/react'
+
+;<GridCanvas liftOnMove>{/* items */}</GridCanvas>
 ```
 
 The option is also available on `useGridInteraction`, `createPointerGesture`,

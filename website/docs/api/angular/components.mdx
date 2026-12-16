@@ -27,7 +27,7 @@ import { GRID_DATA, GridCanvasComponent, GridDragHandleDirective, GridItemDirect
 
 ### GridCanvasComponent
 
-<span className="g-api-meta">component · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/angular/canvas.component.ts#L27">angular/canvas.component.ts:27</a></span>
+<span className="g-api-meta">component · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/angular/canvas.component.ts#L31">angular/canvas.component.ts:31</a></span>
 
 The element items are positioned in. Measures itself, feeds the size to the
 controller, and wires pointer and keyboard handling. Renders with
@@ -44,6 +44,7 @@ export class GridCanvasComponent // selector: gridla-canvas
 | `controller` | `GridController\<any\>` | The controller of the enclosing provider. |
 | `enabled` | `InputSignalWithTransform\<boolean, unknown\>` | Set `false` to disable pointer-driven gestures. Default `true`. |
 | `liftOnMove` | `InputSignalWithTransform\<boolean, unknown\>` | Lift held item paint into the native top layer. Default `false`. |
+| `autoScroll` | `InputSignal\<GridAutoScrollBehavior \\| undefined\>` | Optional edge scrolling during moves; default disabled. |
 | `tabIndex` | `InputSignal\<number\>` | Keyboard focus order; the canvas is focusable so arrow keys can nudge. Default `0`. |
 | `itemClick` | `OutputEmitterRef\<string\>` | A press on an item that did not turn into a drag. Selection already happened on press. |
 | `deleteKey` | `OutputEmitterRef\<string\>` | Delete or Backspace pressed with an item selected. |

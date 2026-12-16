@@ -233,3 +233,19 @@ describe('<gridla-canvas>', () => {
     host.remove()
   })
 })
+
+it('observes resize strategy and follow attributes without remounting', async () => {
+  const { host, canvas } = await mountHtml(
+    '<gridla-canvas resize-strategy="push" follow-on-shrink="false"></gridla-canvas>',
+  )
+  const controller = canvas.handle!.controller
+  expect(controller.getConfig()).toMatchObject({ resizeStrategy: 'push', followOnShrink: false })
+  canvas.setAttribute('resize-strategy', 'block')
+  canvas.setAttribute('follow-on-shrink', 'true')
+  expect(canvas.handle!.controller).toBe(controller)
+  expect(controller.getConfig()).toMatchObject({ resizeStrategy: 'block', followOnShrink: true })
+  canvas.removeAttribute('resize-strategy')
+  canvas.removeAttribute('follow-on-shrink')
+  expect(controller.getConfig()).toMatchObject({ resizeStrategy: 'shrink', followOnShrink: true })
+  host.remove()
+})

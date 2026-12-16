@@ -11,13 +11,15 @@ The pointer and keyboard state machine over a minimal event shape: drag threshol
 
 ```ts
 import { createPointerGesture, GRID_DATA } from 'gridla/interaction'
-import type { GridKeyboardEventLike, GridPointerEventLike, GridPointerGesture, GridPointerGestureDeps, GridPointerGestureOptions } from 'gridla/interaction'
+import type { GridAutoScrollBehavior, GridAutoScrollOptions, GridKeyboardEventLike, GridPointerEventLike, GridPointerGesture, GridPointerGestureDeps, GridPointerGestureOptions } from 'gridla/interaction'
 ```
 
 | Export | Kind | Summary |
 | --- | --- | --- |
 | [`createPointerGesture`](#createpointergesture) | function | Create the pointer and keyboard state machine for `controller`. |
 | [`GRID_DATA`](#grid_data) | const | Data attributes the pointer gesture looks for on pointer down. |
+| [`GridAutoScrollBehavior`](#gridautoscrollbehavior) | type | Opt-in behavior instantiated separately by each pointer gesture. |
+| [`GridAutoScrollOptions`](#gridautoscrolloptions) | type | Optional edge scrolling during pointer moves. |
 | [`GridKeyboardEventLike`](#gridkeyboardeventlike) | type | The subset of a keyboard event the gesture reads. |
 | [`GridPointerEventLike`](#gridpointereventlike) | type | The subset of a pointer event the gesture reads. |
 | [`GridPointerGesture`](#gridpointergesture) | type | Pointer and keyboard state machine for one canvas. |
@@ -28,7 +30,7 @@ import type { GridKeyboardEventLike, GridPointerEventLike, GridPointerGesture, G
 
 ### createPointerGesture
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L136">interaction/gesture.ts:136</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L148">interaction/gesture.ts:148</a></span>
 
 Create the pointer and keyboard state machine for `controller`. Mark items
 with `data-gridla-item`, drag surfaces with `data-gridla-drag-handle`, and
@@ -39,7 +41,15 @@ Behavior:
 - press on a drag handle selects the item; moving past the threshold starts a move;
 - press on a resize handle starts a resize immediately;
 - Shift locks a move to the dominant axis; Ctrl/Cmd bypasses alignment snapping;
-- Escape cancels; arrow keys nudge the selected item (Alt resizes, Shift x4).
+- Escape cancels; arrow keys nudge the selected item (Alt resizes, Shift x4);
+- `autoScroll` opts moves into proportional edge scrolling of the nearest
+  scrollable ancestors, falling back to the viewport at their limits.
+
+Active moves and resizes rebase the latest client pointer on native scroll,
+even with auto scrolling disabled. Custom `toLocal` functions must measure
+current scroll geometry. Scrolling only updates previews; release commits
+once. Cancellation, capture loss, blur, disabling and destruction stop all
+scrolling and remove the active listeners.
 
 ```ts
 export function createPointerGesture<TData = unknown>(
@@ -64,9 +74,45 @@ export const GRID_DATA: { readonly item: "data-gridla-item"; readonly dragHandle
 
 ## Types
 
+### GridAutoScrollBehavior
+
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/auto-scroll.ts#L12">interaction/auto-scroll.ts:12</a></span>
+
+Opt-in behavior instantiated separately by each pointer gesture.
+
+```ts
+export type GridAutoScrollBehavior = (context: {
+  getElement: () => HTMLElement | null
+  onScroll: () => void
+}) => {
+  update(pointer: GridPoint): void
+  stop(): void
+}
+```
+
+### GridAutoScrollOptions
+
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/auto-scroll.ts#L4">interaction/auto-scroll.ts:4</a></span>
+
+Optional edge scrolling during pointer moves. Distances use CSS pixels.
+
+```ts
+export type GridAutoScrollOptions = {
+  /** Edge activation distance. Default `48`. */
+  threshold?: number
+  /** Maximum speed at the edge, in pixels per second. Default `800`. */
+  maxSpeed?: number
+}
+```
+
+| Member | Type | Description |
+| --- | --- | --- |
+| `threshold?` | `number` | Edge activation distance. Default `48`. |
+| `maxSpeed?` | `number` | Maximum speed at the edge, in pixels per second. Default `800`. |
+
 ### GridKeyboardEventLike
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L30">interaction/gesture.ts:30</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L32">interaction/gesture.ts:32</a></span>
 
 The subset of a keyboard event the gesture reads. Native `KeyboardEvent`s
 and React's synthetic keyboard events both satisfy it.
@@ -89,7 +135,7 @@ export type GridKeyboardEventLike = {
 
 ### GridPointerEventLike
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L13">interaction/gesture.ts:13</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L15">interaction/gesture.ts:15</a></span>
 
 The subset of a pointer event the gesture reads. Native `PointerEvent`s and
 React's synthetic pointer events both satisfy it.
@@ -124,7 +170,7 @@ export type GridPointerEventLike = {
 
 ### GridPointerGesture
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L71">interaction/gesture.ts:71</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L75">interaction/gesture.ts:75</a></span>
 
 Pointer and keyboard state machine for one canvas. Feed it events (or let
 `bindPointer`/`bindKeyboard` attach native listeners) and it drives the
@@ -170,7 +216,7 @@ export type GridPointerGesture = {
 
 ### GridPointerGestureDeps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L57">interaction/gesture.ts:57</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L61">interaction/gesture.ts:61</a></span>
 
 Dependencies of [`createPointerGesture`](#createpointergesture) beyond the controller. Everything is
 optional: by default the canvas element is the one registered on the
@@ -193,13 +239,14 @@ export type GridPointerGestureDeps = GridPointerGestureOptions & {
 | `onDeleteKey?` | `((itemId: string) =\> void)` | Called when Delete or Backspace is pressed with an item selected. |
 | `enabled?` | `boolean` | Set `false` to disable pointer-driven gestures. Default `true`. |
 | `liftOnMove?` | `boolean` | Lift the real held item above clipping ancestors during pointer moves. Default `false`. Requires native popovers; unsupported paint contexts keep local rendering. |
+| `autoScroll?` | `GridAutoScrollBehavior` | Optional edge scrolling behavior from `createAutoScroll`. Disabled by default. |
 | `getElement?` | `(() =\> HTMLElement \\| null)` | The canvas element; used for pointer capture and coordinate conversion. |
 | `toLocal?` | `((client: GridPoint) =\> GridPoint \\| null)` | Convert client coordinates to canvas pixels. Defaults to subtracting the element's rect. |
 | `scope?` | `TransferScope \\| null` | Transfer scope the controller is registered in, for cross-canvas drags. |
 
 ### GridPointerGestureOptions
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L38">interaction/gesture.ts:38</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/gesture.ts#L40">interaction/gesture.ts:40</a></span>
 
 Per-gesture callbacks and switches. Change them at any time with `setOptions`.
 
@@ -216,6 +263,8 @@ export type GridPointerGestureOptions = {
   enabled?: boolean
   /** Lift the real held item above clipping ancestors during pointer moves. Default `false`. Requires native popovers; unsupported paint contexts keep local rendering. */
   liftOnMove?: boolean
+  /** Optional edge scrolling behavior from `createAutoScroll`. Disabled by default. */
+  autoScroll?: GridAutoScrollBehavior
 }
 ```
 
@@ -225,3 +274,4 @@ export type GridPointerGestureOptions = {
 | `onDeleteKey?` | `((itemId: string) =\> void)` | Called when Delete or Backspace is pressed with an item selected. |
 | `enabled?` | `boolean` | Set `false` to disable pointer-driven gestures. Default `true`. |
 | `liftOnMove?` | `boolean` | Lift the real held item above clipping ancestors during pointer moves. Default `false`. Requires native popovers; unsupported paint contexts keep local rendering. |
+| `autoScroll?` | `GridAutoScrollBehavior` | Optional edge scrolling behavior from `createAutoScroll`. Disabled by default. |

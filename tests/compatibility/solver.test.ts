@@ -1342,9 +1342,9 @@ describe('solver', () => {
   // Layout matches what the user shared verbatim. Note the 1-px x
   // mismatch between feed-d (x=1391) and feed-g / feed-h (x=1390)
   // which is within the column-reorder TOL=4 cluster. It's also AFTER
-  // the cross-row insert that crushed feed-h to h=137 while feed-g
-  // kept h=448 — the equalize-heights pass should normalize both
-  // during a column reorder.
+  // the cross-row insert that fit feed-h to h=137 while feed-g kept
+  // h=448. A later reorder preserves those authored sizes; only
+  // the separate cross-lane insertion strategy distributes heights.
   const columnBounds: GridBounds = {
     height: 916,
     padding: { bottom: 1, left: 1, right: 1, top: 1 },
@@ -1411,11 +1411,11 @@ describe('solver', () => {
     // Reorder: feed-g first, then feed-d, then feed-h.
     expect(g.y).toBeLessThan(d.y)
     expect(d.y).toBeLessThan(h.y)
-    // Equalize: all three column members get a roughly-equal share of
-    // the column's vertical extent (was: feed-h stays crushed at
-    // h=137 from the initial cross-row insert).
-    expect(Math.abs(g.h - d.h)).toBeLessThanOrEqual(2)
-    expect(Math.abs(d.h - h.h)).toBeLessThanOrEqual(2)
+    // Moving within the column preserves each member's authored height;
+    // distribution belongs to insertion, not ordinary reordering.
+    expect(g.h).toBe(columnFeedG.h)
+    expect(d.h).toBe(columnFeedD.h)
+    expect(h.h).toBe(columnFeedH.h)
     // Column members keep their x; non-column items untouched.
     expect(d.x).toBe(columnFeedD.x)
     expect(g.x).toBe(columnFeedG.x)

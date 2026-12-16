@@ -96,6 +96,7 @@ export default defineConfig({
           items: [
             { text: 'Controller', link: '/api/interaction/controller' },
             { text: 'Pointer gesture', link: '/api/interaction/gesture' },
+            { text: 'Edge auto scroll', link: '/api/interaction/auto-scroll' },
             { text: 'Transfer scope', link: '/api/interaction/transfer' },
             { text: 'Style helpers', link: '/api/interaction/style' },
             { text: 'Types', link: '/api/interaction/types' },

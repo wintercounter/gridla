@@ -1,5 +1,7 @@
 import type { GridPoint, GridResizeEdge } from '../core'
 import { GRID_DATA } from './attributes'
+import type { GridAutoScrollBehavior } from './auto-scroll'
+export type { GridAutoScrollOptions, GridAutoScrollBehavior } from './auto-scroll'
 import { liftItemPaint, type PaintLift } from './paint-lift'
 import type { GridController } from './controller'
 import type { TransferScope } from './transfer'
@@ -47,6 +49,8 @@ export type GridPointerGestureOptions = {
   enabled?: boolean
   /** Lift the real held item above clipping ancestors during pointer moves. Default `false`. Requires native popovers; unsupported paint contexts keep local rendering. */
   liftOnMove?: boolean
+  /** Optional edge scrolling behavior from `createAutoScroll`. Disabled by default. */
+  autoScroll?: GridAutoScrollBehavior
 }
 
 /**
@@ -131,7 +135,15 @@ function closestElement(target: unknown): Element | null {
  * - press on a drag handle selects the item; moving past the threshold starts a move;
  * - press on a resize handle starts a resize immediately;
  * - Shift locks a move to the dominant axis; Ctrl/Cmd bypasses alignment snapping;
- * - Escape cancels; arrow keys nudge the selected item (Alt resizes, Shift x4).
+ * - Escape cancels; arrow keys nudge the selected item (Alt resizes, Shift x4);
+ * - `autoScroll` opts moves into proportional edge scrolling of the nearest
+ *   scrollable ancestors, falling back to the viewport at their limits.
+ *
+ * Active moves and resizes rebase the latest client pointer on native scroll,
+ * even with auto scrolling disabled. Custom `toLocal` functions must measure
+ * current scroll geometry. Scrolling only updates previews; release commits
+ * once. Cancellation, capture loss, blur, disabling and destruction stop all
+ * scrolling and remove the active listeners.
  */
 export function createPointerGesture<TData = unknown>(
   controller: GridController<TData>,
@@ -146,12 +158,43 @@ export function createPointerGesture<TData = unknown>(
       const element = getElement()
       if (!element) return null
       const rect = element.getBoundingClientRect()
-      return { x: client.x - rect.left, y: client.y - rect.top }
+      return {
+        x: client.x - rect.left + element.scrollLeft,
+        y: client.y - rect.top + element.scrollTop,
+      }
     })
   let options: GridPointerGestureOptions = deps
   let paintLift: PaintLift | null = null
   let pending: Pending | null = null
   let active: Active | null = null
+  let latestPointer: GridPointerEventLike | null = null
+  let applied: { x: number; y: number; snap: boolean } | null = null
+  let stopTracking: (() => void) | null = null
+  const scrollContext = {
+    getElement,
+    onScroll: () => {
+      if (latestPointer) updateActive(latestPointer, true)
+    },
+  }
+  let scroller = options.autoScroll?.(scrollContext)
+  const trackScroll = () => {
+    stopTracking?.()
+    const doc = getElement()?.ownerDocument
+    const view = doc?.defaultView
+    const scroll = () => {
+      if (latestPointer) updateActive(latestPointer, true)
+    }
+    doc?.addEventListener('scroll', scroll, true)
+    view?.addEventListener('blur', cancel)
+    const unsubscribe = store.subscribe(() => {
+      if (active && !store.getSnapshot().interaction) finish(false)
+    })
+    stopTracking = () => {
+      doc?.removeEventListener('scroll', scroll, true)
+      view?.removeEventListener('blur', cancel)
+      unsubscribe()
+    }
+  }
 
   let captured: Element | null = null
   let pressed = false
@@ -186,6 +229,11 @@ export function createPointerGesture<TData = unknown>(
   }
 
   const finish = (commit: boolean) => {
+    scroller?.stop()
+    stopTracking?.()
+    stopTracking = null
+    latestPointer = null
+    applied = null
     paintLift?.destroy()
     paintLift = null
     const current = active
@@ -228,6 +276,8 @@ export function createPointerGesture<TData = unknown>(
         axisLock: null,
       }
       capture(event.pointerId)
+      trackScroll()
+      rememberPointer(event)
       setSelectionSuppressed(true)
       event.preventDefault()
       return
@@ -277,12 +327,34 @@ export function createPointerGesture<TData = unknown>(
         axisLock: null,
       }
       capture(event.pointerId)
+      trackScroll()
+      rememberPointer(event)
       setSelectionSuppressed(true)
     }
 
     const current = active
     if (!current || current.pointerId !== event.pointerId) return
 
+    rememberPointer(event)
+    updateActive(event)
+  }
+
+  function rememberPointer(event: GridPointerEventLike) {
+    latestPointer = {
+      pointerId: event.pointerId,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      shiftKey: event.shiftKey,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      target: null,
+      preventDefault() {},
+    }
+  }
+
+  function updateActive(event: GridPointerEventLike, rebase = false) {
+    const current = active
+    if (!current) return
     let clientX = event.clientX
     let clientY = event.clientY
     if (current.mode === 'move') {
@@ -302,6 +374,17 @@ export function createPointerGesture<TData = unknown>(
     const local = toLocal({ x: clientX, y: clientY })
     if (!local) return
     const modifiers = { snap: !(event.ctrlKey || event.metaKey) }
+    if (current.mode === 'move') scroller?.update({ x: clientX, y: clientY })
+    // Native scroll events may follow an animation tick. Rebase once for the
+    // measured coordinates rather than solving twice for that same scroll.
+    if (
+      rebase &&
+      applied?.x === local.x &&
+      applied.y === local.y &&
+      applied.snap === modifiers.snap
+    )
+      return
+    applied = { ...local, ...modifiers }
 
     if (current.mode === 'resize') {
       gesture.updateResize(local, modifiers)
@@ -374,7 +457,12 @@ export function createPointerGesture<TData = unknown>(
     pointerCancel,
     keyDown,
     setOptions: (next) => {
+      if (next.autoScroll !== options.autoScroll) {
+        scroller?.stop()
+        scroller = next.autoScroll?.(scrollContext)
+      }
       options = next
+      if (next.enabled === false) cancel()
       if (!next.liftOnMove) {
         paintLift?.destroy()
         paintLift = null

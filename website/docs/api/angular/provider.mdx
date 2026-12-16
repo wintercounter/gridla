@@ -19,7 +19,7 @@ import { GRID_TRANSFER_SCOPE, GridController, GRIDLA_OPTIONS, GridProviderCompon
 | [`GridController`](#gridcontroller) | class | Injectable owner of one canvas: a `createGridController` handle from `gridla/interaction` wrapped in signals. |
 | [`GRIDLA_OPTIONS`](#gridla_options) | const | Injection token for the application-wide defaults registered with `provideGridla`. |
 | [`GridProviderComponent`](#gridprovidercomponent) | component | Owns layout state and gesture state for one canvas. |
-| [`provideGridla`](#providegridla) | function | Register application-wide defaults for every `gridlaProvider`: solver options (`gap`, `snapDistance`, `snap`, `onTrace`) plus `responsive`, `dragThreshold`, and `keyboardStep`. |
+| [`provideGridla`](#providegridla) | function | Register application-wide defaults for every `gridlaProvider`: solver options (`gap`, `snapDistance`, `snap`, `resizeStrategy`, `followOnShrink`, `onTrace`) plus `responsive`, `dragThreshold`, and `keyboardStep`. |
 | [`provideGridTransferScope`](#providegridtransferscope) | function | Providers for a transfer scope. |
 
 ## Functions
@@ -29,7 +29,7 @@ import { GRID_TRANSFER_SCOPE, GridController, GRIDLA_OPTIONS, GridProviderCompon
 <span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/angular/provide.ts#L32">angular/provide.ts:32</a></span>
 
 Register application-wide defaults for every `gridlaProvider`: solver
-options (`gap`, `snapDistance`, `snap`, `onTrace`) plus `responsive`,
+options (`gap`, `snapDistance`, `snap`, `resizeStrategy`, `followOnShrink`, `onTrace`) plus `responsive`,
 `dragThreshold`, and `keyboardStep`. Add it to `bootstrapApplication` or a
 route's `providers`. Optional: providers work without it.
 
@@ -80,6 +80,8 @@ export class GridProviderComponent<TData = unknown> implements OnInit // selecto
 | `gap` | `InputSignalWithTransform\<number \\| undefined, unknown\>` | Minimum distance kept between items. Default `0`. |
 | `snapDistance` | `InputSignalWithTransform\<number \\| undefined, unknown\>` | Distance within which edges snap to neighbors. |
 | `snap` | `InputSignalWithTransform\<boolean \\| undefined, unknown\>` | Alignment snapping on or off. |
+| `resizeStrategy` | `InputSignal\<GridResizeStrategy \\| undefined\>` | Collision policy during resizing. Default `shrink`. |
+| `followOnShrink` | `InputSignalWithTransform\<boolean \\| undefined, unknown\>` | In push mode, neighbors follow a shrinking edge. Default `true`. |
 | `onTrace` | `InputSignal\<TraceCallback \\| undefined\>` | Solver tracing callback. |
 | `selectedId` | `InputSignal\<string \\| null \\| undefined\>` | Controlled selection. Pair with `(selectedIdChange)` or bind `[(selectedId)]`. |
 | `acceptTransfers` | `InputSignalWithTransform\<boolean \\| ((item: GridItem\<TData\>, sourceId: string) =\> boolean) \\| undefined, unknown\>` | Whether items from other canvases may be dropped here. Default `true`. |

@@ -60,6 +60,10 @@ export type GridProviderProps<TData = unknown> = {
   snapDistance?: number
   /** When `false`, alignment snapping is skipped. Default `true`. */
   snap?: boolean
+  /** Collision policy during resizing. Default `shrink`. */
+  resizeStrategy?: 'push' | 'shrink' | 'block'
+  /** In push mode, neighbors follow a shrinking edge. Default `true`. */
+  followOnShrink?: boolean
   /** Project the layout onto the measured canvas size. Default `true`. */
   responsive?: boolean
   /** Minimum pointer travel before a press becomes a drag. Default `4`. */
@@ -82,6 +86,8 @@ function controllerOptions<TData>(
     layout: props.layout,
     defaultLayout: props.defaultLayout,
     gap: props.gap,
+    resizeStrategy: props.resizeStrategy,
+    followOnShrink: props.followOnShrink,
     snapDistance: props.snapDistance,
     snap: props.snap,
     responsive: props.responsive,
@@ -107,6 +113,8 @@ const TRACKED_PROPS = [
   'layout',
   'defaultLayout',
   'gap',
+  'resizeStrategy',
+  'followOnShrink',
   'snapDistance',
   'snap',
   'responsive',
@@ -133,6 +141,8 @@ function initialState<TData>(props: GridProviderProps<TData>): GridState<TData> 
     (EMPTY_LAYOUT as GridLayout<TData>)) as GridLayout<TData>
   const config = resolveControllerConfig<TData>({
     gap: props.gap,
+    resizeStrategy: props.resizeStrategy,
+    followOnShrink: props.followOnShrink,
     snapDistance: props.snapDistance,
     snap: props.snap,
     responsive: props.responsive,

@@ -64,6 +64,7 @@ export function GridCanvas(props: GridCanvasProps): JSX.Element {
     'onDeleteKey',
     'enabled',
     'liftOnMove',
+    'autoScroll',
   ])
   const context = useGridContext()
   const scope = useTransferScope()
@@ -115,6 +116,7 @@ export function GridCanvas(props: GridCanvasProps): JSX.Element {
         onDeleteKey: local.onDeleteKey,
         enabled: local.enabled,
         liftOnMove: local.liftOnMove,
+        autoScroll: local.autoScroll,
       }),
     )
     const unbindPointer = pointer.bindPointer(target)

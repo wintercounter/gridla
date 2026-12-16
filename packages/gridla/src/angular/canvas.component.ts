@@ -12,7 +12,11 @@ import {
   untracked,
 } from '@angular/core'
 
-import { createPointerGesture, type GridPointerGesture } from 'gridla/interaction'
+import {
+  createPointerGesture,
+  type GridPointerGesture,
+  type GridAutoScrollBehavior,
+} from 'gridla/interaction'
 import { observeSize } from 'gridla/interaction'
 import { GridController } from './controller'
 import { GRID_TRANSFER_SCOPE } from './provide'
@@ -54,6 +58,8 @@ export class GridCanvasComponent {
   readonly enabled = input(true, { transform: booleanAttribute })
   /** Lift held item paint into the native top layer. Default `false`. */
   readonly liftOnMove = input(false, { transform: booleanAttribute })
+  /** Optional edge scrolling during moves; default disabled. */
+  readonly autoScroll = input<GridAutoScrollBehavior>()
   /** Keyboard focus order; the canvas is focusable so arrow keys can nudge. Default `0`. */
   readonly tabIndex = input(0, { alias: 'tabindex' })
   /** A press on an item that did not turn into a drag. Selection already happened on press. */
@@ -87,10 +93,12 @@ export class GridCanvasComponent {
     effect(() => {
       const enabled = this.enabled()
       const liftOnMove = this.liftOnMove()
+      const autoScroll = this.autoScroll()
       untracked(() =>
         this.pointer.setOptions({
           enabled,
           liftOnMove,
+          autoScroll,
           onItemClick: (itemId) => this.itemClick.emit(itemId),
           onDeleteKey: (itemId) => this.deleteKey.emit(itemId),
         }),

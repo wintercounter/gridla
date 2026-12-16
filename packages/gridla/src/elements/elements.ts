@@ -1,3 +1,4 @@
+import type { GridAutoScrollBehavior } from '../interaction/auto-scroll'
 import type { GridItem, GridLayout, GridResizeEdge } from '../core'
 import { mountGrid, type GridHandle, type MountGridOptions } from '../dom/mount'
 import type { GridPositioning } from '../dom/view'
@@ -98,15 +99,28 @@ export class GridlaPreviewElement extends BaseElement {}
  * `<gridla-item item-id>` elements and an optional `<gridla-preview>`.
  *
  * Attributes: `responsive` (`"false"` sizes the element to the layout),
- * `gap`, `snap-distance`, `drag-threshold`, `keyboard-step`, `resize-edges`
+ * `gap`, `snap-distance`, `resize-strategy` (`shrink` | `push` | `block`),
+ * `follow-on-shrink` (`"false"` disables following in push mode),
+ * `drag-threshold`, `keyboard-step`, `resize-edges`
  * (built-in handles for every item, for example `"e s se"`),
  * `resize-handle-class`, `positioning` (`transform` | `absolute`), `selected-id`.
  */
 export class GridlaCanvasElement<TData = unknown> extends BaseElement {
+  #autoScroll: GridAutoScrollBehavior | undefined
+  /** Optional `createAutoScroll` behavior; no engine is loaded by default. */
+  get autoScroll(): GridAutoScrollBehavior | undefined {
+    return this.#autoScroll
+  }
+  set autoScroll(value: GridAutoScrollBehavior | undefined) {
+    this.#autoScroll = value
+    this.#handle?.setOptions({ autoScroll: value })
+  }
   static get observedAttributes(): string[] {
     return [
       'responsive',
       'gap',
+      'resize-strategy',
+      'follow-on-shrink',
       'snap-distance',
       'drag-threshold',
       'lift-on-move',
@@ -236,12 +250,19 @@ export class GridlaCanvasElement<TData = unknown> extends BaseElement {
   #attributeOptions(): Partial<MountGridOptions<TData>> {
     const positioning = this.getAttribute('positioning')
     const selected = this.getAttribute('selected-id')
+    const resizeStrategy = this.getAttribute('resize-strategy')
     return {
       responsive: parseBoolean(this.getAttribute('responsive'), true),
       gap: parseNumber(this.getAttribute('gap')),
+      resizeStrategy:
+        resizeStrategy === 'push' || resizeStrategy === 'shrink' || resizeStrategy === 'block'
+          ? resizeStrategy
+          : undefined,
+      followOnShrink: parseBoolean(this.getAttribute('follow-on-shrink'), true),
       snapDistance: parseNumber(this.getAttribute('snap-distance')),
       dragThreshold: parseNumber(this.getAttribute('drag-threshold')),
       liftOnMove: parseBoolean(this.getAttribute('lift-on-move'), false),
+      autoScroll: this.#autoScroll,
       keyboardStep: parseNumber(this.getAttribute('keyboard-step')),
       resizeEdges: parseEdges(this.getAttribute('resize-edges')),
       resizeHandleClassName: this.getAttribute('resize-handle-class') ?? undefined,

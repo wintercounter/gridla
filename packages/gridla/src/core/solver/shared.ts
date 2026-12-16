@@ -30,6 +30,7 @@ import {
   type GridBounds,
   type GridItem,
   type GridLayout,
+  type GridResizeStrategy,
 } from '../model'
 
 /**
@@ -47,6 +48,10 @@ export type SolveOptions = {
    * apply. Default `true`.
    */
   snap?: boolean
+  /** Collision response during resizing. Default `shrink` preserves existing behavior. */
+  resizeStrategy?: GridResizeStrategy
+  /** In push mode, adjacent chains follow a contracting edge. Default `true`. */
+  followOnShrink?: boolean
   /** Receives one event per solve describing which strategy produced the result. */
   onTrace?: TraceCallback
 }
@@ -55,6 +60,8 @@ export type ResolvedOptions = {
   gap: number
   snapDistance: number
   snap: boolean
+  resizeStrategy: GridResizeStrategy
+  followOnShrink: boolean
   onTrace: TraceCallback | undefined
 }
 
@@ -63,6 +70,8 @@ export function resolveOptions(options: SolveOptions | undefined): ResolvedOptio
     gap: Math.max(0, options?.gap ?? 0),
     snapDistance: Math.max(0, options?.snapDistance ?? DEFAULT_SNAP_DISTANCE),
     snap: options?.snap ?? true,
+    resizeStrategy: options?.resizeStrategy ?? 'shrink',
+    followOnShrink: options?.followOnShrink ?? true,
     onTrace: options?.onTrace,
   }
 }

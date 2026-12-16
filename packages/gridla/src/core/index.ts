@@ -13,6 +13,7 @@ export type {
   GridPoint,
   GridRect,
   GridResizeEdge,
+  GridResizeStrategy,
   GridSize,
   GridSizeMode,
 } from './model'

@@ -53,7 +53,7 @@ bun add gridla svelte
 
 What each piece does:
 
-- `GridProvider` holds the source layout, projects it onto the measured canvas size (`responsive` is `true` by default), and runs the solvers during gestures. `gap`, `snapDistance`, `snap`, and `onTrace` are the same `SolveOptions` the core takes.
+- `GridProvider` holds the source layout, projects it onto the measured canvas size (`responsive` is `true` by default), and runs the solvers during gestures. `gap`, `snapDistance`, `snap`, `resizeStrategy`, `followOnShrink`, and `onTrace` are the same `SolveOptions` the core takes.
 - `GridCanvas` renders a `div` with `position: relative`, measures itself with `ResizeObserver`, and attaches the pointer and keyboard listeners. Give it a height.
 - `GridItem` renders a `div` positioned with `transform` and sets `data-gridla-active`, `data-gridla-selected`, and `data-gridla-shifted` for styling. `resizeEdges` adds built-in resize handles. Its children snippet receives the item view, so content can react to `isSelected`, `rect`, and the rest.
 - `GridPreviewOutline` renders a box where the active item will land when released, and nothing when there is no gesture.

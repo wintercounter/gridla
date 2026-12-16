@@ -24,13 +24,13 @@ import type { GridController, GridControllerOptions, GridStore, GridStoreListene
 | [`GridStoreListener`](#gridstorelistener) | type | Callback invoked after the store state changes. |
 | [`observeSize`](#observesize) | function | Report an element's content box size: once synchronously, then on every `ResizeObserver` notification. |
 | [`renderLayout`](#renderlayout) | function | Project `source` onto the measured `size` (when `config.responsive`), then fit the canvas to its content. |
-| [`resolveControllerConfig`](#resolvecontrollerconfig) | function | Resolve `GridControllerConfig` from controller options by applying the defaults (`responsive: true`, `dragThreshold: 4`, `keyboardStep: 8`, `gap: 0`). |
+| [`resolveControllerConfig`](#resolvecontrollerconfig) | function | Resolve `GridControllerConfig` from controller options by applying the defaults (`responsive: true`, `dragThreshold: 4`, `keyboardStep: 8`, `gap: 0`, `resizeStrategy: shrink`, `followOnShrink: true`). |
 
 ## Functions
 
 ### createGridController
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/controller.ts#L196">interaction/controller.ts:196</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/controller.ts#L203">interaction/controller.ts:203</a></span>
 
 Create a [`GridController`](/api/angular/provider#gridcontroller). Give it a `layout` (controlled: every accepted
 change is reported through `onLayoutChange` and the store follows the next
@@ -88,10 +88,11 @@ export function renderLayout<TData>(
 
 ### resolveControllerConfig
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/controller.ts#L153">interaction/controller.ts:153</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/interaction/controller.ts#L154">interaction/controller.ts:154</a></span>
 
 Resolve [`GridControllerConfig`](/api/svelte/types#gridcontrollerconfig) from controller options by applying the
-defaults (`responsive: true`, `dragThreshold: 4`, `keyboardStep: 8`, `gap: 0`).
+defaults (`responsive: true`, `dragThreshold: 4`, `keyboardStep: 8`, `gap: 0`,
+`resizeStrategy: shrink`, `followOnShrink: true`).
 
 ```ts
 export function resolveControllerConfig<TData>(

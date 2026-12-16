@@ -14,7 +14,7 @@ import {
 
 import type { GridRect, GridResizeEdge } from '../core'
 import { GRID_DATA } from '../interaction/attributes'
-import { createPointerGesture } from '../interaction/gesture'
+import { createPointerGesture, type GridAutoScrollBehavior } from '../interaction/gesture'
 import { observeSize } from '../interaction/measure'
 import { rectStyle, resizeHandleStyle } from '../interaction/style'
 import { useGridItemView, useGridStore } from './composables'
@@ -57,6 +57,9 @@ export const GridCanvas = defineComponent({
   props: {
     enabled: { type: Boolean, default: true },
     liftOnMove: { type: Boolean, default: false },
+    autoScroll: {
+      type: Function as PropType<GridAutoScrollBehavior>,
+    },
   },
   emits: {
     itemClick: (_itemId: string) => true,
@@ -70,11 +73,14 @@ export const GridCanvas = defineComponent({
 
     const pointer = createPointerGesture(controller, { scope })
     watch(
-      () => [props.enabled, props.liftOnMove],
-      ([enabled, liftOnMove]) => {
+      () => ({
+        enabled: props.enabled,
+        liftOnMove: props.liftOnMove,
+        autoScroll: props.autoScroll,
+      }),
+      (options) => {
         pointer.setOptions({
-          enabled,
-          liftOnMove,
+          ...options,
           onItemClick: (itemId) => emit('itemClick', itemId),
           onDeleteKey: (itemId) => emit('deleteKey', itemId),
         })

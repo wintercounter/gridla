@@ -42,7 +42,7 @@ export function createTransferScope(): TransferScope
 
 ### defineGridlaElements
 
-<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L281">elements/elements.ts:281</a></span>
+<span className="g-api-meta">function · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L302">elements/elements.ts:302</a></span>
 
 Register `\<prefix-canvas\>`, `\<prefix-item\>`, `\<prefix-preview\>`, and
 `\<prefix-transfer-scope\>` (default prefix `gridla`). Safe to call more than
@@ -57,14 +57,16 @@ export function defineGridlaElements(prefix = 'gridla'): void
 
 ### GridlaCanvasElement
 
-<span className="g-api-meta">class · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L105">elements/elements.ts:105</a></span>
+<span className="g-api-meta">class · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L108">elements/elements.ts:108</a></span>
 
 A canvas over [`mountGrid`](/api/dom/mount#mountgrid). Set the `layout` property (or listen for
 `layout-change` and set it back for controlled use); children are
 `\<gridla-item item-id\>` elements and an optional `\<gridla-preview\>`.
 
 Attributes: `responsive` (`"false"` sizes the element to the layout),
-`gap`, `snap-distance`, `drag-threshold`, `keyboard-step`, `resize-edges`
+`gap`, `snap-distance`, `resize-strategy` (`shrink` | `push` | `block`),
+`follow-on-shrink` (`"false"` disables following in push mode),
+`drag-threshold`, `keyboard-step`, `resize-edges`
 (built-in handles for every item, for example `"e s se"`),
 `resize-handle-class`, `positioning` (`transform` | `absolute`), `selected-id`.
 
@@ -82,7 +84,7 @@ export class GridlaCanvasElement<TData = unknown> extends BaseElement
 
 ### GridlaItemElement
 
-<span className="g-api-meta">class · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L72">elements/elements.ts:72</a></span>
+<span className="g-api-meta">class · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L73">elements/elements.ts:73</a></span>
 
 One item of a `\<gridla-canvas\>`. Its light-DOM children are the content;
 the canvas positions the element and sets the `data-gridla-*` attributes.
@@ -99,7 +101,7 @@ export class GridlaItemElement extends BaseElement
 
 ### GridlaPreviewElement
 
-<span className="g-api-meta">class · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L93">elements/elements.ts:93</a></span>
+<span className="g-api-meta">class · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L94">elements/elements.ts:94</a></span>
 
 The drop outline. Place one inside a `\<gridla-canvas\>`; the canvas shows it
 (`data-gridla-preview`) while a gesture has an accepted preview and hides it
@@ -111,7 +113,7 @@ export class GridlaPreviewElement extends BaseElement
 
 ### GridlaTransferScopeElement
 
-<span className="g-api-meta">class · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L61">elements/elements.ts:61</a></span>
+<span className="g-api-meta">class · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L62">elements/elements.ts:62</a></span>
 
 Shares one transfer scope with every `\<gridla-canvas\>` inside it, so items
 can be dragged between them. Nest canvases inside items for nested layouts.
@@ -128,7 +130,7 @@ export class GridlaTransferScopeElement extends BaseElement
 
 ### GridlaCanvasEventMap
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L27">elements/elements.ts:27</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L28">elements/elements.ts:28</a></span>
 
 Events dispatched by `\<gridla-canvas\>`. `layout-change` fires after every
 accepted change, `commit` after every interactive commit (with the solver
@@ -158,7 +160,7 @@ export type GridlaCanvasEventMap<TData = unknown> = {
 
 ### GridlaLayoutChangeDetail
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L15">elements/elements.ts:15</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/elements/elements.ts#L16">elements/elements.ts:16</a></span>
 
 Detail of the `layout-change` event: the next layout and what changed.
 

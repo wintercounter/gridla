@@ -121,7 +121,15 @@ const GROUPS: Group[] = [
     entry: 'interaction',
     intro:
       'The pointer and keyboard state machine over a minimal event shape: drag threshold, click versus drag, axis lock, snap bypass, resize edges, pointer capture, keyboard nudges. `bindPointer` and `bindKeyboard` attach native listeners.',
-    files: ['interaction/gesture.ts', 'interaction/attributes.ts'],
+    files: ['interaction/gesture.ts', 'interaction/auto-scroll.ts', 'interaction/attributes.ts'],
+  },
+  {
+    id: 'interaction/auto-scroll',
+    title: 'Edge auto scroll',
+    entry: 'autoScroll',
+    intro:
+      'Opt-in edge scrolling for pointer gestures and canvas bindings. Import the factory only when needed; ordinary interaction and adapter imports do not include its scroll engine.',
+    files: ['interaction/auto-scroll.ts'],
   },
   {
     id: 'interaction/transfer',
@@ -417,6 +425,7 @@ const GROUPS: Group[] = [
 const entryFiles = {
   core: path.join(SRC_DIR, 'core/index.ts'),
   interaction: path.join(SRC_DIR, 'interaction/index.ts'),
+  autoScroll: path.join(SRC_DIR, 'auto-scroll.ts'),
   dom: path.join(SRC_DIR, 'dom/index.ts'),
   elements: path.join(SRC_DIR, 'elements/index.ts'),
   react: path.join(SRC_DIR, 'react/index.ts'),
@@ -432,6 +441,7 @@ type EntryName = keyof typeof entryFiles
 const ENTRY_ORDER: EntryName[] = [
   'core',
   'interaction',
+  'autoScroll',
   'react',
   'dom',
   'elements',
@@ -444,6 +454,7 @@ const ENTRY_ORDER: EntryName[] = [
 const IMPORT_PATH: Record<EntryName, string> = {
   core: 'gridla',
   interaction: 'gridla/interaction',
+  autoScroll: 'gridla/auto-scroll',
   dom: 'gridla/dom',
   elements: 'gridla/elements',
   react: 'gridla/react',
@@ -824,6 +835,7 @@ function renderIndex(groups: { group: Group; entries: Entry[] }[]): string {
 const all = {
   core: collect('core'),
   interaction: collect('interaction'),
+  autoScroll: collect('autoScroll'),
   dom: collect('dom'),
   elements: collect('elements'),
   react: collect('react'),

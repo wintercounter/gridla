@@ -389,3 +389,55 @@ describe('transfer scope', () => {
     expect(root.querySelectorAll('[data-gridla-item]').length).toBe(2)
   })
 })
+
+describe('provider resize policy', () => {
+  it('forwards changed resize options to Alt-arrow keyboard resizing', () => {
+    const layout: GridLayout = {
+      canvas: { width: 600, height: 300, padding, heightMode: 'bounded' },
+      items: [
+        createItem('a', { w: 100, h: 100 }, 0, 0),
+        createItem('b', { w: 100, h: 100 }, 100, 0),
+      ],
+    }
+    const onLayoutChange = mock((_layout: GridLayout) => {})
+    const canvas = (resizeStrategy: 'push' | 'block', followOnShrink: boolean) => (
+      <GridProvider
+        defaultLayout={layout}
+        responsive={false}
+        selectedId="a"
+        snap={false}
+        resizeStrategy={resizeStrategy}
+        followOnShrink={followOnShrink}
+        onLayoutChange={onLayoutChange}
+      >
+        <GridCanvas data-testid="policy-canvas">
+          <GridItem id="a" />
+          <GridItem id="b" />
+        </GridCanvas>
+      </GridProvider>
+    )
+    const view = render(canvas('push', true))
+    act(() => {
+      fireEvent.keyDown(view.getByTestId('policy-canvas'), { key: 'ArrowRight', altKey: true })
+    })
+    expect(
+      onLayoutChange.mock.calls.at(-1)?.[0].items.find((item) => item.id === 'b'),
+    ).toMatchObject({ x: 108, w: 100 })
+    view.rerender(canvas('push', false))
+    act(() => {
+      fireEvent.keyDown(view.getByTestId('policy-canvas'), { key: 'ArrowLeft', altKey: true })
+    })
+    expect(
+      onLayoutChange.mock.calls.at(-1)?.[0].items.find((item) => item.id === 'b'),
+    ).toMatchObject({ x: 108, w: 100 })
+    view.rerender(canvas('block', false))
+    act(() => {
+      fireEvent.keyDown(view.getByTestId('policy-canvas'), { key: 'ArrowRight', altKey: true })
+    })
+    expect(onLayoutChange).toHaveBeenCalledTimes(3)
+    act(() => {
+      fireEvent.keyDown(view.getByTestId('policy-canvas'), { key: 'ArrowRight', altKey: true })
+    })
+    expect(onLayoutChange).toHaveBeenCalledTimes(3)
+  })
+})

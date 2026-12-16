@@ -91,7 +91,7 @@ export class AppComponent {
 
 What each piece does:
 
-- `gridlaProvider` holds the source layout, projects it onto the measured canvas size (`responsive` is `true` by default), and runs the solvers during gestures. `gap`, `snapDistance`, `snap`, and `onTrace` are the same `SolveOptions` the core takes, available as inputs or together as `[config]`.
+- `gridlaProvider` holds the source layout, projects it onto the measured canvas size (`responsive` is `true` by default), and runs the solvers during gestures. `gap`, `snapDistance`, `snap`, `resizeStrategy`, `followOnShrink`, and `onTrace` are the same `SolveOptions` the core takes, available as inputs or together as `[config]`.
 - `<gridla-canvas>` renders with `position: relative`, measures itself with `ResizeObserver` after the first render, and listens for pointer and keyboard events on its host.
 - `[gridlaItem]` positions its host with `transform` and sets `data-gridla-item`, `data-gridla-active`, `data-gridla-selected`, `data-gridla-shifted`, and `data-gridla-transferring` for styling. `resizeEdges` appends built-in resize handles; `gridlaDragHandle` and `gridlaResizeHandle` mark your own elements instead.
 - `<gridla-preview-outline>` is a box where the active item will land when released, hidden when there is no gesture.

@@ -37,7 +37,27 @@ export function setSize(layout: GridLayout, itemId: string, w: number, h: number
 }
 ```
 
-What happens: the requested rectangle is clamped to bounds and constraints, the moving edge snaps to nearby sibling and canvas edges, and neighbors that the new rectangle _newly_ collides with are trimmed on the facing side down to their minimums (`resize-shrink-neighbors`). A collision with a locked item, a ghost, or a neighbor that cannot shrink enough rejects the resize.
+The requested rectangle is clamped to bounds and constraints, then the moving edge snaps to nearby sibling and canvas edges. `options.resizeStrategy` chooses how newly colliding neighbors respond:
+
+- `'shrink'` (default): trim neighbors on the facing side down to their minimums (`resize-shrink-neighbors`).
+- `'push'`: translate neighbors away from the growing edge, preserving their sizes and propagating through connected neighbors (`resize-push-neighbors`). When the item shrinks, adjacent neighbors follow its moving edge by default; set `followOnShrink: false` to leave them in place.
+- `'block'`: reject a resize that newly collides with another solid item.
+
+Locked neighbors, unsatisfied constraints and bounded canvas edges can prevent a resize. Rejected solves preserve the original layout. Collision-ignored items retain their existing policy.
+
+```tsx
+import { GridProvider } from 'gridla/react'
+
+export function PushCanvas() {
+  return (
+    <GridProvider resizeStrategy="push" followOnShrink={true}>
+      {/* canvas */}
+    </GridProvider>
+  )
+}
+```
+
+The controller and framework providers expose the same options. `<gridla-canvas>` uses `resize-strategy="push"` and `follow-on-shrink="false"` attributes. Options apply to pointer previews, committed changes, programmatic resize actions and Alt + arrow resizing.
 
 `resizeRect(item, edge, delta, bounds)` gives the constrained rectangle without considering siblings; useful for a cursor-tracked outline while the solver decides where things land.
 

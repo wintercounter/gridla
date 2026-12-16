@@ -6,6 +6,7 @@
       "gridla": ["./packages/gridla/src/index.ts"],
       "gridla/react": ["./packages/gridla/src/react.ts"],
       "gridla/interaction": ["./packages/gridla/src/interaction.ts"],
+      "gridla/auto-scroll": ["./packages/gridla/src/auto-scroll.ts"],
       "gridla/svelte": ["./packages/gridla/src/svelte/index.ts"],
       "gridla/dom": ["./packages/gridla/src/dom.ts"],
       "gridla/elements": ["./packages/gridla/src/elements.ts"],

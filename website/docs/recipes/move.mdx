@@ -26,7 +26,22 @@ export function moveTo(layout: GridLayout, itemId: string, x: number, y: number)
 
 `position` is the item's requested top-left in canvas coordinates. The solver infers intent from the overlap with siblings and returns the first strategy that applies; see [solver behavior](../concepts/solver) for the order. The result is a complete new layout, so during a drag you paint `result.layout` on every pointer move and keep the last accepted one on release.
 
-To move without alignment snapping (for example while a modifier key is held), pass `snap: false`. Bounds, gap, and constraints still apply.
+To move without alignment or origin snapping (for example while a modifier key is held), pass `snap: false`. This also preserves small 1–4px moves, including keyboard nudges with `keyboardStep: 1`. An unchanged position remains an accepted no-op. Bounds, gap, and constraints still apply.
+
+### Reordering a column
+
+Ordinary column reordering preserves each item's width and height, the authored
+gap slots and the column's total extent. A 48px title, 60px composer and 3350px
+feed keep those dimensions after changing order. It does not distribute their
+heights equally. Inserting a component into another lane retains its separate
+fit and distribution behavior.
+
+For a moving item no taller than its neighbor, the existing center crossing
+controls the swap. A taller moving item uses half the neighbor's height from its
+leading edge, allowing a long feed to move back above a short composer. Before
+that crossing, vertical pushes preserve order; a blocked push retains the
+original position. A horizontal move keeps the ordinary solver path. Merely
+touching the canvas bottom does not force an item to the end of the column.
 
 ### Reading the strategy
 

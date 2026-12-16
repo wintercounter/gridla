@@ -116,6 +116,8 @@ const CONTROLLER_KEYS = new Set<string>([
   'selectedId',
   'onSelectedIdChange',
   'gap',
+  'resizeStrategy',
+  'followOnShrink',
   'snapDistance',
   'snap',
   'onTrace',
@@ -166,6 +168,7 @@ export function mountGrid<TData = unknown>(
     onDeleteKey: options.onDeleteKey,
     enabled: options.enabled,
     liftOnMove: options.liftOnMove,
+    autoScroll: options.autoScroll,
   })
 
   const records = new Map<string, ItemRecord<TData>>()
@@ -377,6 +380,7 @@ export function mountGrid<TData = unknown>(
         onDeleteKey: current.onDeleteKey,
         enabled: current.enabled,
         liftOnMove: current.liftOnMove,
+        autoScroll: current.autoScroll,
       })
       render(true)
     },

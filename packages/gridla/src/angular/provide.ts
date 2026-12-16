@@ -25,7 +25,7 @@ export const GRID_TRANSFER_SCOPE = new InjectionToken<TransferScope>('gridla.tra
 
 /**
  * Register application-wide defaults for every `gridlaProvider`: solver
- * options (`gap`, `snapDistance`, `snap`, `onTrace`) plus `responsive`,
+ * options (`gap`, `snapDistance`, `snap`, `resizeStrategy`, `followOnShrink`, `onTrace`) plus `responsive`,
  * `dragThreshold`, and `keyboardStep`. Add it to `bootstrapApplication` or a
  * route's `providers`. Optional: providers work without it.
  */

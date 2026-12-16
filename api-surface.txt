@@ -99,6 +99,7 @@ gridla type GridPadding
 gridla type GridPoint
 gridla type GridRect
 gridla type GridResizeEdge
+gridla type GridResizeStrategy
 gridla type GridSize
 gridla type GridSizeMode
 gridla type GridTreeAdapter
@@ -150,6 +151,9 @@ gridla/angular type GridLayoutChangeEvent
 gridla/angular type GridTransferInEvent
 gridla/angular type GridTransferOutEvent
 gridla/angular type GridlaOptions
+gridla/auto-scroll function createAutoScroll
+gridla/auto-scroll type GridAutoScrollBehavior
+gridla/auto-scroll type GridAutoScrollOptions
 gridla/dom const GRID_DATA
 gridla/dom function createTransferScope
 gridla/dom function itemViewsEqual
@@ -190,6 +194,8 @@ gridla/interaction function resizeHandleStyle
 gridla/interaction function resolveControllerConfig
 gridla/interaction function styleToText
 gridla/interaction type GridActions
+gridla/interaction type GridAutoScrollBehavior
+gridla/interaction type GridAutoScrollOptions
 gridla/interaction type GridChangeDetail
 gridla/interaction type GridChangeReason
 gridla/interaction type GridController

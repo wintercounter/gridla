@@ -1,5 +1,38 @@
 # gridla
 
+## 0.3.0
+
+### Minor Changes
+
+- Add the opt-in `createAutoScroll` factory from `gridla/auto-scroll` for native and framework canvas bindings, including configurable edge distance and proportional maximum speed. Ordinary interaction and adapter imports do not include the optional scroll engine. A move
+  scrolls the nearest eligible ancestor per axis, falling back to the viewport.
+  Animation stops on leaving the edge, finish, cancellation, blur or teardown.
+
+  Active pointer moves and resizes now rebase their latest client coordinates when
+  the canvas, its ancestors or the viewport scroll, including manual scrolling
+  with autoscroll disabled. Scrolling updates only the preview and release still
+  commits once.
+
+### Patch Changes
+
+- Move active items with `policy.collision: 'ignore'` independently through solid and locked siblings. Preserve bounds and optional edge snapping without pushing, swapping, reordering or resizing neighbors. This makes the move solver consistent with ignored siblings and active ignored resizes.
+
+- Honor 1–4px moves when snapping is disabled, including keyboard nudges configured with `keyboardStep: 1`. Keep the existing four-pixel origin snap when snapping is enabled and preserve accepted unchanged-origin drops.
+
+- Preserve each item's authored height and the column's gap slots during ordinary
+  column reordering. A 48px title, 60px composer and 3350px feed no longer become
+  three equal-height blocks when their order changes. Cross-lane insertion keeps
+  its existing size fitting and distribution behavior.
+
+  Keep the center crossing for smaller/equal moving items and cap the crossing
+  offset for taller items so reverse moves remain reachable. Before crossing, a
+  vertical push preserves order or retains the origin when blocked, preventing a
+  forward push from swapping an earlier sibling too soon. Remove the canvas-bottom
+  override that could misread an upward move. Horizontal movement and existing
+  column eligibility remain unchanged.
+
+- Add configurable resize collision strategies: keep the existing shrink behavior by default, push neighbors without resizing them, or block collisions. Push resizing also follows shrinking edges by default, with an explicit opt-out. Expose both options consistently through controllers and every framework adapter.
+
 ## 0.2.3
 
 ### Patch Changes
@@ -32,7 +65,7 @@
 ### Minor Changes
 
 - [`1c315c0`](https://github.com/wintercounter/gridla/commit/1c315c0b17a79ca892d2bad4a5a03f1d02c8e6c0) Thanks [@wintercounter](https://github.com/wintercounter)! - Framework adapters. Every adapter is a subpath of the `gridla` package, built on the new framework-neutral interaction layer, with the framework as an optional peer dependency and the same names, props, and `data-gridla-*` attributes as `gridla/react`.
-  
+
   - `gridla/interaction`: the layer `gridla/react` is now built on (`createGridController`, `createPointerGesture` with `bindPointer`/`bindKeyboard`, `createTransferScope`, `observeSize`, `createGridStore`, `renderLayout`, `GRID_DATA`, and the interaction types). The React API is unchanged.
   - `gridla/dom`: `mountGrid(element, options)` returns a `GridHandle`; vanilla, no framework.
   - `gridla/elements`: `<gridla-canvas>`, `<gridla-item>`, `<gridla-preview>`, `<gridla-transfer-scope>` custom elements over `gridla/dom`, registered with `defineGridlaElements()`.
@@ -61,5 +94,5 @@
   `placeItem`, `transferItem`, `projectLayout`, `applyGap`, `flattenLayout`,
   `compactLayout`, `applyPreset`) and the React adapter (`GridProvider`,
   `GridCanvas`, `GridItem`, `GridPreviewOutline`, `GridTransferScope`, hooks).
-  
+
   Behavior: solvers honor fixed-size axes of bystanders, rejected results return the input layout, overlapping pointer placements are reported as rejected, and chain projection groups items into lanes so rows stay aligned under any canvas size.

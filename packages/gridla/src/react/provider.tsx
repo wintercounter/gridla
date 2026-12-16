@@ -70,6 +70,8 @@ export function GridProvider<TData = unknown>(props: GridProviderProps<TData>) {
     dragThreshold = 4,
     keyboardStep = 8,
     gap = 0,
+    resizeStrategy,
+    followOnShrink,
     snapDistance,
     snap,
     onTrace,
@@ -81,11 +83,23 @@ export function GridProvider<TData = unknown>(props: GridProviderProps<TData>) {
         dragThreshold,
         keyboardStep,
         gap,
+        resizeStrategy,
+        followOnShrink,
         snapDistance,
         snap,
         onTrace,
       }),
-    [responsive, dragThreshold, keyboardStep, gap, snapDistance, snap, onTrace],
+    [
+      responsive,
+      dragThreshold,
+      keyboardStep,
+      gap,
+      resizeStrategy,
+      followOnShrink,
+      snapDistance,
+      snap,
+      onTrace,
+    ],
   )
 
   const value = useMemo<GridContextValue<TData>>(

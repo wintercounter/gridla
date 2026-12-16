@@ -41,7 +41,7 @@ export const GridCanvas: React.ForwardRefExoticComponent<Omit<HTMLAttributes<HTM
 
 ### GridItem
 
-<span className="g-api-meta">component · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L134">react/components.tsx:134</a></span>
+<span className="g-api-meta">component · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L140">react/components.tsx:140</a></span>
 
 Positions one item inside [`GridCanvas`](/api/qwik/components#gridcanvas). Headless: it renders a `div` with
 geometry styles and data attributes and leaves appearance to you.
@@ -52,7 +52,7 @@ export const GridItem: React.ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLD
 
 ### GridPreviewOutline
 
-<span className="g-api-meta">component · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L215">react/components.tsx:215</a></span>
+<span className="g-api-meta">component · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L221">react/components.tsx:221</a></span>
 
 Renders a box where the active item will land when released. Renders
 nothing when no gesture is in progress.
@@ -87,7 +87,7 @@ export type GridCanvasProps = Omit<HTMLAttributes<HTMLDivElement>, 'onKeyDown'> 
 
 ### GridItemProps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L108">react/components.tsx:108</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L114">react/components.tsx:114</a></span>
 
 Props for [`GridItem`](/api/qwik/components#griditem). `id` selects the item; the rest control drag surfaces,
 built-in resize handles, and how the element is positioned.
@@ -128,7 +128,7 @@ export type GridItemProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'i
 
 ### GridItemRenderProps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L94">react/components.tsx:94</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L100">react/components.tsx:100</a></span>
 
 Passed to a [`GridItem`](/api/qwik/components#griditem) render function: the item's [`GridItemView`](/api/qwik/hooks#griditemview) plus props
 for drag and resize handles.
@@ -152,7 +152,7 @@ export type GridItemRenderProps = GridItemView & {
 
 ### GridPreviewOutlineProps
 
-<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L207">react/components.tsx:207</a></span>
+<span className="g-api-meta">type · <a href="https://github.com/wintercounter/gridla/blob/main/packages/gridla/src/react/components.tsx#L213">react/components.tsx:213</a></span>
 
 Props for [`GridPreviewOutline`](/api/qwik/components#gridpreviewoutline): `div` attributes plus the positioning mode
 (`transform` by default).

@@ -5,6 +5,10 @@ architecture notes live in the docs site under "Contributing".
 
 ## Setup
 
+Use Bun **1.4.5**, matching `packageManager` and the CI, Pages and release
+workflow pins. The size gate uses Bun's minifier; check the runtime version
+before treating a toolchain-size difference as a package regression.
+
 ```sh
 bun install
 bun run check
@@ -15,6 +19,23 @@ every unit, compatibility, and property test, the library build, the package
 size budget (`size-budget.json`), and the public API snapshot (`api-surface.txt`;
 run `bun run check:api --update` after an intentional API change). Browser tests run with
 `bun run test:e2e` after `bunx playwright install`.
+
+The resize-strategy addition raises the interaction gzip budget from 24,800 to
+25,600 bytes, the DOM budget from 27,200 to 27,300 bytes, and the React budget
+from 27,400 to 27,500 bytes. The local release candidate measures 25,518, 27,224
+and 27,424 bytes respectively; the extra code provides
+push/follow collision solving and forwards its options through the adapters.
+Other entry budgets remain unchanged.
+
+The opt-in edge-scroll addition lives in `gridla/auto-scroll` and measures 1,120
+bytes gzip, with its own 1,200-byte budget. Ordinary entry bundles exclude that
+scroll engine. Native scroll rebasing and the small behavior/lifecycle bridge
+remain shared: interaction measures 25,891 bytes (budget 25,900), React 27,790
+(27,800), DOM 27,616 (27,700), elements 28,775 (28,800), Vue 28,047 (28,100), Qwik
+27,473 (27,500), and Solid 27,867 (27,900). Final resize-chain cleanup reuses
+cloning and stable queue indices without changing behavior or raising budgets.
+Core, Svelte and Angular budgets stay unchanged.
+The size check also rejects the scroll engine in ordinary entries.
 
 ## Layout of the repository
 

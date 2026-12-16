@@ -148,7 +148,8 @@ export function renderLayout<TData>(
 
 /**
  * Resolve `GridControllerConfig` from controller options by applying the
- * defaults (`responsive: true`, `dragThreshold: 4`, `keyboardStep: 8`, `gap: 0`).
+ * defaults (`responsive: true`, `dragThreshold: 4`, `keyboardStep: 8`, `gap: 0`,
+ * `resizeStrategy: shrink`, `followOnShrink: true`).
  */
 export function resolveControllerConfig<TData>(
   options: GridControllerOptions<TData>,
@@ -158,6 +159,8 @@ export function resolveControllerConfig<TData>(
     dragThreshold: options.dragThreshold ?? 4,
     keyboardStep: options.keyboardStep ?? 8,
     gap: options.gap ?? 0,
+    resizeStrategy: options.resizeStrategy ?? 'shrink',
+    followOnShrink: options.followOnShrink ?? true,
     snapDistance: options.snapDistance,
     snap: options.snap,
     onTrace: options.onTrace,
@@ -170,6 +173,8 @@ function configsEqual(a: GridControllerConfig, b: GridControllerConfig): boolean
     a.dragThreshold === b.dragThreshold &&
     a.keyboardStep === b.keyboardStep &&
     a.gap === b.gap &&
+    a.resizeStrategy === b.resizeStrategy &&
+    a.followOnShrink === b.followOnShrink &&
     a.snapDistance === b.snapDistance &&
     a.snap === b.snap &&
     a.onTrace === b.onTrace
@@ -179,6 +184,8 @@ function configsEqual(a: GridControllerConfig, b: GridControllerConfig): boolean
 function solveOptions(config: GridControllerConfig, overrides?: SolveOptions): SolveOptions {
   return {
     gap: config.gap,
+    resizeStrategy: config.resizeStrategy,
+    followOnShrink: config.followOnShrink,
     snapDistance: config.snapDistance,
     snap: config.snap,
     onTrace: config.onTrace,
@@ -202,6 +209,7 @@ export function createGridController<TData = unknown>(
   let element: HTMLElement | null = null
   let incoming: { item: GridItem<TData>; preview: GridPreview<TData> } | null = null
   let lastSnap: boolean | undefined
+  let lastResizePointer: GridPoint | null = null
   let unregister: (() => void) | null = null
   let registeredScope: TransferScope | null = null
 
@@ -360,6 +368,7 @@ export function createGridController<TData = unknown>(
       })
     },
     beginResize: (itemId, edge, pointer, pointerId) => {
+      lastResizePointer = null
       const item = findRendered(itemId)
       if (!item) return false
       return begin(item, {
@@ -393,6 +402,8 @@ export function createGridController<TData = unknown>(
       const state = store.getSnapshot()
       const { interaction, layout } = state
       if (!interaction || interaction.mode !== 'resize' || !interaction.edge) return
+      lastResizePointer = pointer
+      lastSnap = modifiers.snap
       const delta = { x: pointer.x - interaction.start.x, y: pointer.y - interaction.start.y }
       const original = layout.items.find((item) => item.id === interaction.itemId)
       if (!original) return
@@ -500,7 +511,13 @@ export function createGridController<TData = unknown>(
     if (configsEqual(config, next)) return
     config = next
     const state = store.getSnapshot()
-    store.set({ ...state, layout: renderLayout(state.source, state.size, config) })
+    store.set({
+      ...state,
+      layout: renderLayout(state.source, state.size, config),
+      preview: state.interaction?.mode === 'resize' ? null : state.preview,
+    })
+    if (state.interaction?.mode === 'resize' && lastResizePointer)
+      gesture.updateResize(lastResizePointer, { snap: lastSnap ?? true })
   }
 
   const setScope = (scope: TransferScope | null | undefined) => {

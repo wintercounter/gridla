@@ -53,6 +53,7 @@ const entries: Entry[] = [
   { name: 'gridla', file: 'index.js', external: [] },
   { name: 'gridla/react', file: 'react.js', external: ['react', 'react/jsx-runtime', 'react-dom'] },
   { name: 'gridla/interaction', file: 'interaction.js', external: [] },
+  { name: 'gridla/auto-scroll', file: 'auto-scroll.js', external: [] },
   { name: 'gridla/dom', file: 'dom.js', external: [] },
   { name: 'gridla/elements', file: 'elements.js', external: [] },
   { name: 'gridla/vue', file: 'vue.js', external: ['vue'] },
@@ -104,6 +105,12 @@ for (const entry of entries) {
     process.exit(1)
   }
   const code = await build.outputs[0].text()
+  // The optional behavior must not be pulled into ordinary adapter entries.
+  // Native scrollBy calls live exclusively in the opt-in scroll engine.
+  if (entry.name !== 'gridla/auto-scroll' && code.includes('.scrollBy(')) {
+    console.error(`check-size: optional scroll engine leaked into ${entry.name}`)
+    process.exit(1)
+  }
   results[entry.name] = { min: code.length, gzip: gzipSync(code).length }
 }
 rmSync(wrappers, { recursive: true, force: true })

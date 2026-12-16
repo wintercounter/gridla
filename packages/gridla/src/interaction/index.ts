@@ -41,3 +41,4 @@ export type {
   GridPreview,
   GridState,
 } from './types'
+export type { GridAutoScrollOptions, GridAutoScrollBehavior } from './auto-scroll'

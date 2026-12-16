@@ -276,6 +276,26 @@ describe('createPointerGesture', () => {
     t.cleanup()
   })
 
+  it('honors one-pixel keyboard steps and four-pixel Shift steps without origin snapping', () => {
+    const layout = layoutFixture()
+    layout.items = [createItem('a', { w: 100, h: 100 }, 100, 100)]
+    const t = setup(layout)
+    t.controller.setConfig({ ...t.controller.getConfig(), keyboardStep: 1 })
+    const a = t.items.get('a')!
+    pointer('pointerdown', a, 110, 110)
+    pointer('pointerup', t.canvas, 110, 110)
+    key(t.canvas, 'ArrowRight')
+    expect(t.controller.store.getSnapshot().layout.items[0].x).toBe(101)
+    key(t.canvas, 'ArrowDown', { shiftKey: true })
+    expect(t.controller.store.getSnapshot().layout.items[0].y).toBe(104)
+    key(t.canvas, 'ArrowLeft')
+    expect(t.controller.store.getSnapshot().layout.items[0].x).toBe(100)
+    key(t.canvas, 'ArrowUp')
+    expect(t.controller.store.getSnapshot().layout.items[0].y).toBe(103)
+    expect(t.onLayoutChange).toHaveBeenCalledTimes(4)
+    t.cleanup()
+  })
+
   it('calls onDeleteKey for Delete and stops listening after unbind', () => {
     const t = setup()
     const onDeleteKey = mock((_id: string) => {})

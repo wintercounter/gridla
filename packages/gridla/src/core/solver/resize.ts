@@ -1,7 +1,7 @@
 /**
  * Resize solver. Accepts a requested rectangle for one item (or an edge plus a
  * pixel delta), snaps the moving edge to nearby sibling and canvas edges, and
- * shrinks neighbors the new rectangle actually collides with.
+ * resolves neighbors according to the configured push, shrink, or block policy.
  */
 
 import {
@@ -44,6 +44,7 @@ import {
   type SolveOptions,
   type SolveResult,
 } from './shared'
+import { resizeByPushingNeighbors } from './resize-push'
 
 function snapResizedItem<T>(
   resized: GridItem<T>,
@@ -220,7 +221,8 @@ export function resizeItem<T = unknown>({
   rect,
   options,
 }: ResizeItemInput<T>): SolveResult<T> {
-  const { gap, snapDistance, snap, onTrace } = resolveOptions(options)
+  const { gap, snapDistance, snap, onTrace, resizeStrategy, followOnShrink } =
+    resolveOptions(options)
   const currentItems = layout.items
   const bounds = boundsFromCanvas(layout.canvas)
   const original = findById(currentItems, itemId)
@@ -270,10 +272,41 @@ export function resizeItem<T = unknown>({
   const resized =
     edge && snap ? snapResizedItem(clamped, edge, baseItems, bounds, gap, snapDistance) : clamped
 
-  const hasRealCollision = baseItems.some((item) => rectsOverlap(item, resized))
-  if (!hasRealCollision) {
+  if (isGhost(original)) return done('resize', true, resized, replaceItem(currentItems, resized))
+
+  if (resizeStrategy === 'push') {
+    const pushed = resizeByPushingNeighbors({
+      baseItems,
+      original,
+      resized,
+      bounds,
+      gap,
+      followOnShrink,
+    })
+    if (!pushed) return done('rejected', false, resized, cloneItems(currentItems))
+    const shifted = pushed.some((item) => {
+      const before = findById(baseItems, item.id)!
+      return item.x !== before.x || item.y !== before.y
+    })
+    return done(
+      shifted ? 'resize-push-neighbors' : 'resize',
+      true,
+      resized,
+      replaceItem([...pushed, ...ghostItems], resized),
+      shifted,
+    )
+  }
+
+  // Shrink retains the legacy overlap-only gate for authored layouts whose
+  // existing gaps are narrower than the currently configured minimum.
+  const hasCollision = baseItems.some((item) =>
+    resizeStrategy === 'shrink' ? rectsOverlap(item, resized) : rectsViolateGap(item, resized, gap),
+  )
+  if (!hasCollision) {
     return done('resize', true, resized, replaceItem(currentItems, resized))
   }
+
+  if (resizeStrategy === 'block') return done('rejected', false, resized, cloneItems(currentItems))
 
   const shrunk = resizeByShrinkingNeighbors({ baseItems, gap, original, resized })
   if (shrunk) {

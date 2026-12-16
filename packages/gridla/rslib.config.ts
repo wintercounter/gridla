@@ -8,6 +8,7 @@ export default defineConfig({
       index: './src/index.ts',
       react: './src/react.ts',
       interaction: './src/interaction.ts',
+      'auto-scroll': './src/auto-scroll.ts',
       dom: './src/dom.ts',
       elements: './src/elements.ts',
       vue: './src/vue.ts',

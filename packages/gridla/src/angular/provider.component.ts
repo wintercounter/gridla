@@ -60,6 +60,10 @@ export class GridProviderComponent<TData = unknown> implements OnInit {
   readonly snapDistance = input(undefined, { transform: optionalNumber })
   /** Alignment snapping on or off. */
   readonly snap = input(undefined, { transform: optionalBoolean })
+  /** Collision policy during resizing. Default `shrink`. */
+  readonly resizeStrategy = input<SolveOptions['resizeStrategy']>()
+  /** In push mode, neighbors follow a shrinking edge. Default `true`. */
+  readonly followOnShrink = input(undefined, { transform: optionalBoolean })
   /** Solver tracing callback. */
   readonly onTrace = input<SolveOptions['onTrace']>()
   /** Controlled selection. Pair with `(selectedIdChange)` or bind `[(selectedId)]`. */
@@ -113,6 +117,8 @@ export class GridProviderComponent<TData = unknown> implements OnInit {
       dragThreshold: this.dragThreshold() ?? config.dragThreshold,
       keyboardStep: this.keyboardStep() ?? config.keyboardStep,
       gap: this.gap() ?? config.gap,
+      resizeStrategy: this.resizeStrategy() ?? config.resizeStrategy,
+      followOnShrink: this.followOnShrink() ?? config.followOnShrink,
       snapDistance: this.snapDistance() ?? config.snapDistance,
       snap: this.snap() ?? config.snap,
       onTrace: this.onTrace() ?? config.onTrace,
